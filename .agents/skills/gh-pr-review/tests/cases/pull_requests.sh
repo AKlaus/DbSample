@@ -45,7 +45,7 @@ test_list_prs_paginates_until_a_short_page() {
 
   # WHEN every pull request is listed
   local output
-  output=$(bash "${SCRIPT_DIR}/list_prs.sh" fake-token acme/widgets all 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/list_prs.sh" acme/widgets all 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -74,9 +74,9 @@ test_list_prs_maps_and_filters_status() {
   # GIVEN one merged, one closed, and one open pull request
   # WHEN all of them are listed, then merged only, then closed only
   local all merged closed
-  all=$(bash "${SCRIPT_DIR}/list_prs.sh" fake-token acme/widgets all 2>&1) &&
-    merged=$(bash "${SCRIPT_DIR}/list_prs.sh" fake-token acme/widgets merged 2>&1) &&
-    closed=$(bash "${SCRIPT_DIR}/list_prs.sh" fake-token acme/widgets closed 2>&1) || {
+  all=$(bash "${SCRIPT_DIR}/list_prs.sh" acme/widgets all 2>&1) &&
+    merged=$(bash "${SCRIPT_DIR}/list_prs.sh" acme/widgets merged 2>&1) &&
+    closed=$(bash "${SCRIPT_DIR}/list_prs.sh" acme/widgets closed 2>&1) || {
       printf '%s\n%s\n%s\n' "${all:-}" "${merged:-}" "${closed:-}" >&2
       return 1
     }
@@ -97,7 +97,7 @@ test_list_prs_rejects_unknown_status_before_http() {
   # GIVEN a status name that GitHub does not use
   # WHEN it is passed to list
   local output
-  output=$(bash "${SCRIPT_DIR}/list_prs.sh" fake-token acme/widgets abandoned 2>&1) && return 1
+  output=$(bash "${SCRIPT_DIR}/list_prs.sh" acme/widgets abandoned 2>&1) && return 1
 
   # THEN the valid statuses are named, rather than a curl failure
   assert_contains "$output" "invalid status 'abandoned'" &&
@@ -126,7 +126,7 @@ test_list_prs_emits_no_partial_output_when_a_page_fails() {
 
   # GIVEN a full first page and a second page that fails
   # WHEN open pull requests are listed
-  bash "${SCRIPT_DIR}/list_prs.sh" fake-token acme/widgets >"$output_file" 2>"$error_file"
+  bash "${SCRIPT_DIR}/list_prs.sh" acme/widgets >"$output_file" 2>"$error_file"
   status=$?
 
   # THEN the run fails, prints no list, and names the cause
@@ -154,7 +154,7 @@ test_create_preserves_unicode_and_ready_state() {
 
   # GIVEN full refs, --ready, and a dash-prefixed Unicode description after --
   local output
-  output=$(bash "${SCRIPT_DIR}/create_pull_request.sh" fake-token acme/widgets \
+  output=$(bash "${SCRIPT_DIR}/create_pull_request.sh" acme/widgets \
     refs/heads/feature/example refs/heads/develop "Test PR" --ready -- '--leading — curly ‘quote’' 2>&1) || {
       printf '%s\n' "$output" >&2
       return 1
@@ -176,7 +176,7 @@ test_create_reports_api_error() {
   # GIVEN GitHub answers 422 with a detail in .errors
   local output status
   output=$(bash "${SCRIPT_DIR}/create_pull_request.sh" \
-    fake-token acme/widgets feature/example develop "Test PR" 2>&1)
+    acme/widgets feature/example develop "Test PR" 2>&1)
   status=$?
 
   # THEN the run fails and shows both the message and the detail
@@ -285,7 +285,7 @@ test_review_reports_snapshot_files_threads_and_reviews() {
 
   # GIVEN PR 7 with a moved base branch, 101 files, and threads and comments over two pages each
   local output
-  output=$(bash "${SCRIPT_DIR}/review_pr.sh" fake-token acme/widgets 7 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/review_pr.sh" acme/widgets 7 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -329,7 +329,7 @@ test_review_compares_a_closed_pr_with_its_recorded_base() {
 
   # GIVEN PR 7 closed, so its target branch has moved on since base.sha was recorded
   local output
-  output=$(REVIEW_STATE=closed bash "${SCRIPT_DIR}/review_pr.sh" fake-token acme/widgets 7 2>&1) || {
+  output=$(REVIEW_STATE=closed bash "${SCRIPT_DIR}/review_pr.sh" acme/widgets 7 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -355,7 +355,7 @@ test_review_fails_when_the_pr_moves_while_it_reads() {
     # GIVEN a push to the PR, or a new commit on its target branch, while review reads it
     REVIEW_READS=$(mktemp)
     output=$(REVIEW_MOVE="$move" REVIEW_READS="$REVIEW_READS" \
-      bash "${SCRIPT_DIR}/review_pr.sh" fake-token acme/widgets 7 2>&1)
+      bash "${SCRIPT_DIR}/review_pr.sh" acme/widgets 7 2>&1)
     status=$?
     rm -f "$REVIEW_READS"
 
@@ -379,7 +379,7 @@ test_review_fails_on_graphql_errors_with_http_200() {
 
   # GIVEN GraphQL answers HTTP 200 with an errors array
   local output status
-  output=$(bash "${SCRIPT_DIR}/review_pr.sh" fake-token acme/widgets 7 2>&1)
+  output=$(bash "${SCRIPT_DIR}/review_pr.sh" acme/widgets 7 2>&1)
   status=$?
 
   # THEN the run fails with the GraphQL message, and prints no partial review
@@ -399,7 +399,7 @@ test_fetch_encodes_path_and_ref() {
 
   # GIVEN a leading slash, a path with a space and #, and a full ref with #
   local output
-  output=$(bash "${SCRIPT_DIR}/fetch_file.sh" fake-token acme/widgets \
+  output=$(bash "${SCRIPT_DIR}/fetch_file.sh" acme/widgets \
     '/docs/My File#1.md' 'refs/heads/bugfix/#3' 2>&1) || {
       printf '%s\n' "$output" >&2
       return 1
@@ -423,7 +423,7 @@ test_fetch_preserves_exact_file_bytes() {
 
   # GIVEN a file with a blank line, non-ASCII text, and no trailing newline
   printf 'line1\n\nnaïve — end' >"$expected_file"
-  bash "${SCRIPT_DIR}/fetch_file.sh" fake-token acme/widgets src/main.cs 0123456789abcdef \
+  bash "${SCRIPT_DIR}/fetch_file.sh" acme/widgets src/main.cs 0123456789abcdef \
     >"$output_file" 2>"$error_file" || {
       cat "$error_file" >&2
       return 1
@@ -442,7 +442,7 @@ test_fetch_propagates_http_failure() {
 
   # GIVEN a path that GitHub does not hold at the ref
   # THEN fetch fails rather than printing the error body as file content
-  ! bash "${SCRIPT_DIR}/fetch_file.sh" fake-token acme/widgets src/missing.cs develop >/dev/null 2>&1
+  ! bash "${SCRIPT_DIR}/fetch_file.sh" acme/widgets src/missing.cs develop >/dev/null 2>&1
 }
 
 # The commit a reviewer read, which review comments are anchored to.
@@ -451,6 +451,10 @@ export COMMENT_REVIEWED_SHA
 
 test_comment_general_posts_an_issue_comment() {
   curl() {
+    if [[ "$*" == *'-X GET'*'/repos/acme/widgets/pulls/12' ]]; then
+      printf '%s' '{"number":12}'
+      return
+    fi
     [[ "$*" == *'-X POST'*'/repos/acme/widgets/issues/12/comments' ]] || return 90
     jq -e '. == {body: "General note."}' >/dev/null || return 91
     printf '%s' '{"node_id":"IC_1","html_url":"https://github.com/acme/widgets/pull/12#issuecomment-1"}'
@@ -459,7 +463,7 @@ test_comment_general_posts_an_issue_comment() {
 
   # GIVEN a comment with no file
   local output
-  output=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'General note.' 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'General note.' 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -479,7 +483,7 @@ test_comment_on_a_file_sends_file_subject() {
 
   # GIVEN a comment with the reviewed commit, a file, and no line
   local output
-  output=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'File note.' "$COMMENT_REVIEWED_SHA" /src/a.cs 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'File note.' "$COMMENT_REVIEWED_SHA" /src/a.cs 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -499,7 +503,7 @@ test_comment_on_a_line_sends_line_and_right_side() {
 
   # GIVEN a comment with the reviewed commit, a file, and a line
   local output
-  output=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'Line note.' "$COMMENT_REVIEWED_SHA" src/a.cs 8 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'Line note.' "$COMMENT_REVIEWED_SHA" src/a.cs 8 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -528,7 +532,7 @@ test_comment_422_names_its_cause_and_way_out() {
     fi
 
     # GIVEN GitHub refuses the review comment with 422 for this cause
-    output=$(COMMENT_422_CAUSE="$cause" bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 \
+    output=$(COMMENT_422_CAUSE="$cause" bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 \
       'Line note.' "$COMMENT_REVIEWED_SHA" src/a.cs 900 2>&1)
     status=$?
 
@@ -549,11 +553,11 @@ test_comment_rejects_bad_anchor_arguments_before_http() {
   # GIVEN a commit with no file, an empty commit with a file and a line, a line alone, a short
   # commit, and a line that is not a number
   local no_file no_commit line_only short_commit not_number
-  no_file=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'Note.' "$COMMENT_REVIEWED_SHA" 2>&1) && return 1
-  no_commit=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'Note.' '' src/a.cs 8 2>&1) && return 1
-  line_only=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'Note.' '' '' 8 2>&1) && return 1
-  short_commit=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'Note.' 0123456 src/a.cs 8 2>&1) && return 1
-  not_number=$(bash "${SCRIPT_DIR}/post_comment.sh" fake-token acme/widgets 12 'Note.' "$COMMENT_REVIEWED_SHA" src/a.cs 8a 2>&1) && return 1
+  no_file=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'Note.' "$COMMENT_REVIEWED_SHA" 2>&1) && return 1
+  no_commit=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'Note.' '' src/a.cs 8 2>&1) && return 1
+  line_only=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'Note.' '' '' 8 2>&1) && return 1
+  short_commit=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'Note.' 0123456 src/a.cs 8 2>&1) && return 1
+  not_number=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 12 'Note.' "$COMMENT_REVIEWED_SHA" src/a.cs 8a 2>&1) && return 1
 
   # THEN each is refused with a reason, and curl never runs
   assert_contains "$no_file" 'a review comment needs COMMIT and FILE_PATH' &&
@@ -579,16 +583,16 @@ thread_stub_graphql() {
     *'node(id:'*)
       printf 'node\n' >>"$THREAD_LOG"
       case "$id" in
-        PRRT_*) printf '%s' '{"data":{"node":{"__typename":"PullRequestReviewThread"}}}' ;;
-        IC_issue) printf '%s' '{"data":{"node":{"__typename":"IssueComment","url":"u","body":"b","author":null,"pullRequest":null}}}' ;;
+        PRRT_*) printf '%s' '{"data":{"node":{"__typename":"PullRequestReviewThread","pullRequest":{"id":"PR_12"},"repository":{"nameWithOwner":"Acme/Widgets"}}}}' ;;
+        IC_issue) printf '%s' '{"data":{"node":{"__typename":"IssueComment","url":"u","body":"b","author":null,"pullRequest":null,"repository":{"nameWithOwner":"acme/widgets"}}}}' ;;
         IC_*)
           jq -n --arg author "${IC_AUTHOR-nigel}" --arg line "${IC_FIRST_LINE:-[Major] The call-out names \`@casey\` and \`#12\`.}" \
             '{data: {node: {__typename: "IssueComment",
               url: "https://github.com/acme/widgets/pull/12#issuecomment-5",
               body: ("\n> @blair [wrote](u):\n> Earlier point.\n\n" + $line + "\nSecond line.\n"),
               author: (if $author == "" then null else {login: $author} end),
-              pullRequest: {id: "PR_12"}}}}' ;;
-        *) printf '%s' '{"data":{"node":{"__typename":"PullRequestReviewComment"}}}' ;;
+              pullRequest: {id: "PR_12"}, repository: {nameWithOwner: "acme/widgets"}}}}' ;;
+        *) printf '%s' '{"data":{"node":{"__typename":"PullRequestReviewComment","pullRequest":{"id":"PR_12"},"repository":{"nameWithOwner":"Acme/Widgets"}}}}' ;;
       esac
       ;;
     *addComment*)
@@ -630,7 +634,7 @@ test_reply_posts_to_a_review_thread() {
 
   # GIVEN a review thread id and a reply
   local output
-  output=$(bash "${SCRIPT_DIR}/reply_comment.sh" fake-token acme/widgets PRRT_1 'Fixed in abc1234.' 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/reply_comment.sh" acme/widgets PRRT_1 'Fixed in abc1234.' 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -653,7 +657,7 @@ test_reply_quotes_a_general_comment() {
   # GIVEN a general comment by nigel that opens with a quote of an earlier comment, then a line
   # whose code spans hold a mention and a PR reference
   local output long_line deleted code_cut
-  output=$(bash "${SCRIPT_DIR}/reply_comment.sh" fake-token acme/widgets IC_5 'Fixed in abc1234.' 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/reply_comment.sh" acme/widgets IC_5 'Fixed in abc1234.' 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -668,14 +672,14 @@ test_reply_quotes_a_general_comment() {
   # AND a long first line is cut at 200 characters, and a deleted author gets a plain link
   long_line=$(printf 'x%.0s' $(seq 1 250))
   deleted=$(IC_AUTHOR='' IC_FIRST_LINE="$long_line" \
-    bash "${SCRIPT_DIR}/reply_comment.sh" fake-token acme/widgets IC_5 'Done.' 2>&1) || return 1
+    bash "${SCRIPT_DIR}/reply_comment.sh" acme/widgets IC_5 'Done.' 2>&1) || return 1
   jq -e --arg cut "${long_line:0:200}…" \
     '.content == "> [Comment](https://github.com/acme/widgets/pull/12#issuecomment-5):\n> \($cut)\n\nDone."' \
     <<<"$deleted" >/dev/null || return 1
 
   # AND a cut inside a code span closes the span
   code_cut=$(IC_FIRST_LINE="$(printf 'y%.0s' $(seq 1 190))\`$(printf 'z%.0s' $(seq 1 40))\`" \
-    bash "${SCRIPT_DIR}/reply_comment.sh" fake-token acme/widgets IC_5 'Done.' 2>&1) || return 1
+    bash "${SCRIPT_DIR}/reply_comment.sh" acme/widgets IC_5 'Done.' 2>&1) || return 1
   jq -e '.content | split("\n")[1] | endswith("…`")' <<<"$code_cut" >/dev/null
 }
 
@@ -690,11 +694,11 @@ test_reply_and_resolve_refuse_other_targets() {
 
   # GIVEN a comment on an issue rather than a PR, and a review comment id
   local issue review
-  issue=$(bash "${SCRIPT_DIR}/reply_comment.sh" fake-token acme/widgets IC_issue 'Reply.' 2>&1) && return 1
-  review=$(bash "${SCRIPT_DIR}/resolve_thread.sh" fake-token acme/widgets PRRC_1 resolve 2>&1) && return 1
+  issue=$(bash "${SCRIPT_DIR}/reply_comment.sh" acme/widgets IC_issue 'Reply.' 2>&1) && return 1
+  review=$(bash "${SCRIPT_DIR}/resolve_thread.sh" acme/widgets PRRC_1 resolve 2>&1) && return 1
 
   # THEN each is refused with its reason, and only the node lookups ran
-  assert_contains "$issue" 'is not a comment on a pull request' &&
+  assert_contains "$issue" 'is not on a pull request' &&
     assert_contains "$review" 'is not a review thread (PRRT_…) or a general comment (IC_…)' &&
     [[ "$(<"$THREAD_LOG")" == $'node\nnode' ]]
 }
@@ -710,7 +714,7 @@ test_reply_refuses_a_review_comment_id() {
 
   # GIVEN the id of a review comment rather than of its thread
   local output
-  output=$(bash "${SCRIPT_DIR}/reply_comment.sh" fake-token acme/widgets PRRC_1 'Reply.' 2>&1) && return 1
+  output=$(bash "${SCRIPT_DIR}/reply_comment.sh" acme/widgets PRRC_1 'Reply.' 2>&1) && return 1
 
   # THEN nothing is posted, and the message points at the thread
   assert_contains "$output" 'reply to its thread' &&
@@ -728,8 +732,8 @@ test_resolve_and_unresolve_a_review_thread() {
 
   # GIVEN one thread, resolved and then reopened
   local resolved unresolved
-  resolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" fake-token acme/widgets PRRT_1 resolve 2>&1) &&
-    unresolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" fake-token acme/widgets PRRT_1 unresolve 2>&1) || {
+  resolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" acme/widgets PRRT_1 resolve 2>&1) &&
+    unresolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" acme/widgets PRRT_1 unresolve 2>&1) || {
       printf '%s\n%s\n' "${resolved:-}" "${unresolved:-}" >&2
       return 1
     }
@@ -751,8 +755,8 @@ test_resolve_and_unresolve_a_general_comment() {
 
   # GIVEN one general comment, resolved and then reopened
   local resolved unresolved not_taken
-  resolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" fake-token acme/widgets IC_5 resolve 2>&1) &&
-    unresolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" fake-token acme/widgets IC_5 unresolve 2>&1) || {
+  resolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" acme/widgets IC_5 resolve 2>&1) &&
+    unresolved=$(bash "${SCRIPT_DIR}/resolve_thread.sh" acme/widgets IC_5 unresolve 2>&1) || {
       printf '%s\n%s\n' "${resolved:-}" "${unresolved:-}" >&2
       return 1
     }
@@ -764,7 +768,7 @@ test_resolve_and_unresolve_a_general_comment() {
 
   # AND a hide that GitHub reports under another reason is a failure, not a resolve
   not_taken=$(MINIMIZED_STATE='{"isMinimized":true,"minimizedReason":"outdated"}' \
-    bash "${SCRIPT_DIR}/resolve_thread.sh" fake-token acme/widgets IC_5 resolve 2>&1) && return 1
+    bash "${SCRIPT_DIR}/resolve_thread.sh" acme/widgets IC_5 resolve 2>&1) && return 1
   assert_contains "$not_taken" 'does not report the resolved state'
 }
 
@@ -780,8 +784,10 @@ comment_stub_graphql() {
   case "$query" in
     *'node(id:'*)
       case "$id" in
-        IC_*) printf '%s' '{"data":{"node":{"__typename":"IssueComment"}}}' ;;
-        PRRC_*) printf '%s' '{"data":{"node":{"__typename":"PullRequestReviewComment"}}}' ;;
+        IC_issue) printf '%s' '{"data":{"node":{"__typename":"IssueComment","pullRequest":null,"repository":{"nameWithOwner":"acme/widgets"}}}}' ;;
+        *_elsewhere) printf '%s' '{"data":{"node":{"__typename":"IssueComment","pullRequest":{"id":"PR_1"},"repository":{"nameWithOwner":"acme/other"}}}}' ;;
+        IC_*) printf '%s' '{"data":{"node":{"__typename":"IssueComment","pullRequest":{"id":"PR_12"},"repository":{"nameWithOwner":"Acme/Widgets"}}}}' ;;
+        PRRC_*) printf '%s' '{"data":{"node":{"__typename":"PullRequestReviewComment","pullRequest":{"id":"PR_12"},"repository":{"nameWithOwner":"Acme/Widgets"}}}}' ;;
         *) printf '%s' '{"data":{"node":{"__typename":"User"}}}' ;;
       esac
       ;;
@@ -815,8 +821,8 @@ test_edit_dispatches_on_comment_type() {
 
   # GIVEN an issue comment and a review comment
   local issue review
-  issue=$(bash "${SCRIPT_DIR}/edit_comment.sh" fake-token acme/widgets IC_1 'New text.' 2>&1) &&
-    review=$(bash "${SCRIPT_DIR}/edit_comment.sh" fake-token acme/widgets PRRC_1 'Other text.' 2>&1) || {
+  issue=$(bash "${SCRIPT_DIR}/edit_comment.sh" acme/widgets IC_1 'New text.' 2>&1) &&
+    review=$(bash "${SCRIPT_DIR}/edit_comment.sh" acme/widgets PRRC_1 'Other text.' 2>&1) || {
       printf '%s\n%s\n' "${issue:-}" "${review:-}" >&2
       return 1
     }
@@ -837,7 +843,7 @@ test_edit_fails_when_the_stored_text_differs() {
 
   # GIVEN an update whose response still holds the old text
   local output status
-  output=$(bash "${SCRIPT_DIR}/edit_comment.sh" fake-token acme/widgets IC_1 'New text.' 2>&1)
+  output=$(bash "${SCRIPT_DIR}/edit_comment.sh" acme/widgets IC_1 'New text.' 2>&1)
   status=$?
 
   # THEN the run fails rather than reporting success
@@ -854,8 +860,8 @@ test_delete_dispatches_on_comment_type() {
 
   # GIVEN an issue comment and a review comment
   local issue review
-  issue=$(bash "${SCRIPT_DIR}/delete_comment.sh" fake-token acme/widgets IC_1 2>&1) &&
-    review=$(bash "${SCRIPT_DIR}/delete_comment.sh" fake-token acme/widgets PRRC_1 2>&1) || {
+  issue=$(bash "${SCRIPT_DIR}/delete_comment.sh" acme/widgets IC_1 2>&1) &&
+    review=$(bash "${SCRIPT_DIR}/delete_comment.sh" acme/widgets PRRC_1 2>&1) || {
       printf '%s\n%s\n' "${issue:-}" "${review:-}" >&2
       return 1
     }
@@ -875,8 +881,8 @@ test_edit_and_delete_reject_unknown_node_type() {
 
   # GIVEN an id that names a user rather than a comment
   local edited deleted
-  edited=$(bash "${SCRIPT_DIR}/edit_comment.sh" fake-token acme/widgets MDQ_user 'Text.' 2>&1) && return 1
-  deleted=$(bash "${SCRIPT_DIR}/delete_comment.sh" fake-token acme/widgets MDQ_user 2>&1) && return 1
+  edited=$(bash "${SCRIPT_DIR}/edit_comment.sh" acme/widgets MDQ_user 'Text.' 2>&1) && return 1
+  deleted=$(bash "${SCRIPT_DIR}/delete_comment.sh" acme/widgets MDQ_user 2>&1) && return 1
 
   # THEN both refuse it by type, and no mutation runs
   assert_contains "$edited" "'MDQ_user' is not a pull request comment (found: User)" &&
@@ -884,29 +890,82 @@ test_edit_and_delete_reject_unknown_node_type() {
     [[ ! -s "$MUTATION_LOG" ]]
 }
 
+test_mutations_refuse_nodes_outside_the_repository_pull_requests() {
+  MUTATION_LOG=$(mktemp)
+  export MUTATION_LOG
+  trap 'rm -f "$MUTATION_LOG"' RETURN
+  curl() { comment_stub_graphql; }
+  export -f curl
+
+  # GIVEN a comment on an ordinary issue, and a pull request comment in another repository
+  local id expected worker output
+  local -a command
+  for id in IC_issue IC_elsewhere; do
+    expected='is not on a pull request'
+    [[ "$id" == IC_issue ]] || expected='belongs to acme/other, not to acme/widgets'
+    for worker in "delete_comment.sh|" "edit_comment.sh|Text." "reply_comment.sh|Text." \
+      "resolve_thread.sh|resolve" "resolve_thread.sh|unresolve"; do
+      command=(bash "${SCRIPT_DIR}/${worker%%|*}" acme/widgets "$id")
+      [[ -z "${worker#*|}" ]] || command+=("${worker#*|}")
+
+      # WHEN each action that changes a comment runs on it
+      # THEN the action refuses it
+      output=$("${command[@]}" 2>&1) && return 1
+      assert_contains "$output" "$expected" || return 1
+    done
+  done
+
+  # AND no mutation is sent
+  [[ ! -s "$MUTATION_LOG" ]]
+}
+
+test_comment_refuses_an_issue_number() {
+  CURL_MARKER=$(mktemp -u)
+  export CURL_MARKER
+  curl() {
+    case "$*" in
+      *'-X GET'*'/repos/acme/widgets/pulls/9') printf '%s' '{"message":"Not Found"}'; return 22 ;;
+      *) : >"$CURL_MARKER"; return 90 ;;
+    esac
+  }
+  export -f curl
+
+  # GIVEN a number that names an ordinary issue
+  local output
+  output=$(bash "${SCRIPT_DIR}/post_comment.sh" acme/widgets 9 'Note.' 2>&1) && return 1
+
+  # THEN nothing is posted
+  assert_contains "$output" 'pull request 9 was not found.' && [[ ! -e "$CURL_MARKER" ]]
+}
+
 test_vote_maps_to_review_events() {
   curl() {
     local body
+    if [[ "$*" == *'-X GET'*'/repos/acme/widgets/pulls/42' ]]; then
+      printf '{"head":{"sha":"%s"}}' "$COMMENT_REVIEWED_SHA"
+      return
+    fi
     [[ "$*" == *'-X POST'*'/repos/acme/widgets/pulls/42/reviews' ]] || return 90
     body=$(cat)
-    jq -e '. == {event: "APPROVE"}
-      or . == {event: "REQUEST_CHANGES", body: "Fix the test."}
-      or . == {event: "COMMENT", body: "A question."}' <<<"$body" >/dev/null || return 91
+    jq -e --arg sha "$COMMENT_REVIEWED_SHA" '. == {event: "APPROVE", commit_id: $sha}
+      or . == {event: "REQUEST_CHANGES", commit_id: $sha, body: "Fix the test."}
+      or . == {event: "COMMENT", commit_id: $sha, body: "A question."}' <<<"$body" >/dev/null || return 91
     jq -c '{node_id: "PRR_1", user: {login: "blair"}, html_url: "u",
       state: ({APPROVE: "APPROVED", REQUEST_CHANGES: "CHANGES_REQUESTED", COMMENT: "COMMENTED"}[.event])}' <<<"$body"
   }
   export -f curl
+  export COMMENT_REVIEWED_SHA
 
   # GIVEN the three votes, the last two with a body
   local approve changes comment
-  approve=$(bash "${SCRIPT_DIR}/vote_pr.sh" fake-token acme/widgets 42 approve 2>&1) &&
-    changes=$(bash "${SCRIPT_DIR}/vote_pr.sh" fake-token acme/widgets 42 request-changes 'Fix the test.' 2>&1) &&
-    comment=$(bash "${SCRIPT_DIR}/vote_pr.sh" fake-token acme/widgets 42 comment 'A question.' 2>&1) || {
+  approve=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 approve "$COMMENT_REVIEWED_SHA" 2>&1) &&
+    changes=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 request-changes "$COMMENT_REVIEWED_SHA" 'Fix the test.' 2>&1) &&
+    comment=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 comment "$COMMENT_REVIEWED_SHA" 'A question.' 2>&1) || {
       printf '%s\n%s\n%s\n' "${approve:-}" "${changes:-}" "${comment:-}" >&2
       return 1
     }
 
-  # THEN each submits its review event, an approval with no body, and reports the new state
+  # THEN each submits its review event on the reviewed commit, an approval with no body, and reports the new state
   jq -e '. == {id: "PRR_1", reviewer: "blair", state: "APPROVED", url: "u"}' <<<"$approve" >/dev/null &&
     jq -e '.state == "CHANGES_REQUESTED"' <<<"$changes" >/dev/null &&
     jq -e '.state == "COMMENTED"' <<<"$comment" >/dev/null
@@ -919,33 +978,63 @@ test_vote_rejects_bad_arguments_before_http() {
   export -f curl
 
   # GIVEN request-changes with no body, and a vote that does not exist
-  local no_body invalid
-  no_body=$(bash "${SCRIPT_DIR}/vote_pr.sh" fake-token acme/widgets 42 request-changes 2>&1) && return 1
-  invalid=$(bash "${SCRIPT_DIR}/vote_pr.sh" fake-token acme/widgets 42 10 2>&1) && return 1
+  local no_body invalid no_commit
+  no_body=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 request-changes "$COMMENT_REVIEWED_SHA" 2>&1) && return 1
+  invalid=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 10 "$COMMENT_REVIEWED_SHA" 2>&1) && return 1
 
-  # THEN both are refused with a reason, and curl never runs
+  # AND a body in the place of the commit
+  no_commit=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 comment 'A question.' 2>&1) && return 1
+
+  # THEN each is refused with a reason, and curl never runs
   assert_contains "$no_body" 'request-changes needs a body' &&
     assert_contains "$invalid" "invalid vote '10'" &&
+    assert_contains "$no_commit" 'COMMIT must be the full 40-character SHA' &&
     [[ ! -e "$CURL_MARKER" ]]
 }
 
 test_vote_reports_own_pr_refusal() {
   curl() {
+    if [[ "$*" == *'-X GET'* ]]; then
+      printf '{"head":{"sha":"%s"}}' "$COMMENT_REVIEWED_SHA"
+      return
+    fi
     cat >/dev/null
     printf '%s' '{"message":"Unprocessable Entity","errors":["Review Can not approve your own pull request"]}'
     return 22
   }
   export -f curl
+  export COMMENT_REVIEWED_SHA
 
   # GIVEN the author approves their own pull request
   local output status
-  output=$(bash "${SCRIPT_DIR}/vote_pr.sh" fake-token acme/widgets 42 approve 2>&1)
+  output=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 approve "$COMMENT_REVIEWED_SHA" 2>&1)
   status=$?
 
   # THEN the run fails with GitHub's reason
   [[ $status -ne 0 ]] &&
     assert_contains "$output" 'review was not submitted on PR 42.' &&
     assert_contains "$output" 'Can not approve your own pull request'
+}
+
+test_vote_refuses_a_moved_head() {
+  CURL_MARKER=$(mktemp -u)
+  export CURL_MARKER
+  curl() {
+    if [[ "$*" == *'-X GET'*'/repos/acme/widgets/pulls/42' ]]; then
+      printf '{"head":{"sha":"fffffff"}}'
+      return
+    fi
+    : >"$CURL_MARKER"
+    return 90
+  }
+  export -f curl
+
+  # GIVEN a push after the review
+  local output
+  output=$(bash "${SCRIPT_DIR}/vote_pr.sh" acme/widgets 42 approve "$COMMENT_REVIEWED_SHA" 2>&1) && return 1
+
+  # THEN the vote names the new head and submits nothing
+  assert_contains "$output" 'is now fffffff, not the reviewed' && [[ ! -e "$CURL_MARKER" ]]
 }
 
 test_publish_marks_a_draft_ready() {
@@ -968,7 +1057,7 @@ test_publish_marks_a_draft_ready() {
 
   # GIVEN a draft pull request
   local output
-  output=$(bash "${SCRIPT_DIR}/publish_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/publish_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -992,7 +1081,7 @@ test_publish_skips_graphql_for_a_ready_pr() {
 
   # GIVEN a pull request already out of draft
   local output
-  output=$(bash "${SCRIPT_DIR}/publish_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/publish_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1098,7 +1187,7 @@ test_complete_squash_merges_with_the_description() {
   # GIVEN an open pull request with a multiline description
   # WHEN it is completed outside a Git clone
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1138,7 +1227,7 @@ test_complete_refuses_before_merge() {
 
     # WHEN each is completed
     # THEN the run fails with the way out, and no merge request is sent
-    output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) && return 1
+    output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) && return 1
     assert_contains "$output" "$expected" || return 1
   done
   [[ ! -e "$CURL_MARKER" ]]
@@ -1153,7 +1242,8 @@ test_complete_reports_a_merge_with_a_long_description() {
   curl() {
     case "$*" in
       *'-X GET'*'/repos/acme/widgets/pulls/42') cat "$COMPLETE_PULL_FILE" ;;
-      *'-X PUT'*'/repos/acme/widgets/pulls/42/merge-async') cat >/dev/null; complete_async_merged m1 ;;
+      *'-X PUT'*'/repos/acme/widgets/pulls/42/merge-async') cat >/dev/null; complete_async_pending u1 ;;
+      *'-X GET'*'/repos/acme/widgets/pulls/42/merge-async/u1') complete_async_merged m1 ;;
       *'-X GET'*'/repos/acme/widgets/pulls?state=open&per_page=100&base=feature%2Fx') printf '[]' ;;
       *) return 90 ;;
     esac
@@ -1163,19 +1253,20 @@ test_complete_reports_a_merge_with_a_long_description() {
   # GIVEN an open pull request whose description is longer than one command-line argument allows
   # WHEN it is completed
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
 
   # THEN the merge is reported, not failed after GitHub merged
   jq -e ". == {id: 42, merged: true, method: \"squash\", commit: \"m1\", subject: \"Add the thing (#42)\", url: \"u\", ${COMPLETE_OUTSIDE_A_CLONE}}" \
-    <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:')" >/dev/null
+    <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:\|^Waiting for merge request')" >/dev/null
 }
 
 test_complete_reports_each_remote_branch_outcome() {
   # GIVEN a branch that GitHub already deleted, a branch that moved after the merge, a deletion that
-  # GitHub refuses, a fork, a base of stacked pull requests, and a failed lookup of those requests
+  # GitHub refuses, a fork, a base of stacked pull requests, and a failed,
+  # an empty, and a malformed lookup of those requests
   local row case head_repo expected
   local -a rows=(
     "gone|acme/widgets|already deleted"
@@ -1184,6 +1275,8 @@ test_complete_reports_each_remote_branch_outcome() {
     "fork|someone/widgets|kept: the branch is in another repository"
     "stacked|acme/widgets|kept: open pull requests target it: #51, #52"
     "unlisted|acme/widgets|kept: the open pull requests could not be listed"
+    "empty|acme/widgets|kept: could not confirm that no open pull requests target it"
+    "malformed|acme/widgets|kept: could not confirm that no open pull requests target it"
   )
   for row in "${rows[@]}"; do
     IFS='|' read -r case head_repo expected <<<"$row"
@@ -1195,11 +1288,14 @@ test_complete_reports_each_remote_branch_outcome() {
       curl() {
         case "$*" in
           *'-X GET'*'/repos/acme/widgets/pulls/42') printf '%s' "$COMPLETE_PULL" ;;
-          *'-X PUT'*'/repos/acme/widgets/pulls/42/merge-async') cat >/dev/null; complete_async_merged m1 ;;
+          *'-X PUT'*'/repos/acme/widgets/pulls/42/merge-async') cat >/dev/null; complete_async_pending u1 ;;
+          *'-X GET'*'/repos/acme/widgets/pulls/42/merge-async/u1') complete_async_merged m1 ;;
           *'-X GET'*'/repos/acme/widgets/pulls?state=open&per_page=100&base=feature%2Fx')
             case "$COMPLETE_CASE" in
               stacked) printf '%s' '[{"number":51},{"number":52}]' ;;
               unlisted) printf '%s' '{"message":"Server Error"}'; return 22 ;;
+              empty) ;;
+              malformed) printf '%s' '<html>' ;;
               *) printf '[]' ;;
             esac
             ;;
@@ -1220,9 +1316,9 @@ test_complete_reports_each_remote_branch_outcome() {
       # WHEN each is completed
       # THEN the run succeeds and reports the outcome; a kept branch also warns on stderr
       local output
-      output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || exit 1
+      output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || exit 1
       jq -e --arg expected "$expected" '.merged and (.remoteBranch | startswith($expected))' \
-        <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:')" >/dev/null || exit 1
+        <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:\|^Waiting for merge request')" >/dev/null || exit 1
       if [[ "$expected" == kept:* ]]; then
         assert_contains "$output" "WARNING: remote branch: ${expected}" || exit 1
         # AND a kept branch still points where it did, so a later push keeps its commits
@@ -1257,7 +1353,8 @@ complete_clone_curl() {
   curl() {
     case "$*" in
       *'-X GET'*'/repos/acme/widgets/pulls/42') printf '%s' "$COMPLETE_PULL" ;;
-      *'-X PUT'*'/repos/acme/widgets/pulls/42/merge-async') cat >/dev/null; complete_async_merged "$COMPLETE_SQUASH" ;;
+      *'-X PUT'*'/repos/acme/widgets/pulls/42/merge-async') cat >/dev/null; complete_async_pending u1 ;;
+      *'-X GET'*'/repos/acme/widgets/pulls/42/merge-async/u1') complete_async_merged "$COMPLETE_SQUASH" ;;
       *'-X GET'*'/repos/acme/widgets/pulls?state=open&per_page=100&base=feature%2Fx') printf '[]' ;;
       *) return 90 ;;
     esac
@@ -1272,7 +1369,7 @@ test_complete_cleans_up_the_local_clone() {
 
   # WHEN the pull request is completed in the clone
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1285,7 +1382,7 @@ test_complete_cleans_up_the_local_clone() {
     ! git show-ref --verify --quiet refs/remotes/origin/feature/x &&
     jq -e --arg target "develop at $(git rev-parse --short "$COMPLETE_SQUASH")" \
       '.localBranch == "deleted" and .targetBranch == $target and .remoteBranch == "deleted"' \
-      <<<"$output" >/dev/null
+      <<<"$(printf '%s\n' "$output" | grep -v '^Waiting for merge request')" >/dev/null
 }
 
 test_complete_keeps_a_local_branch_with_unmerged_commits() {
@@ -1296,7 +1393,7 @@ test_complete_keeps_a_local_branch_with_unmerged_commits() {
 
   # WHEN the pull request is completed in the clone
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1316,7 +1413,7 @@ test_complete_keeps_the_branch_when_the_switch_fails() {
 
   # WHEN the pull request is completed in the clone
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1340,7 +1437,7 @@ test_complete_keeps_a_local_branch_that_github_keeps() {
 
   # WHEN the pull request is completed in the clone
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1348,7 +1445,7 @@ test_complete_keeps_a_local_branch_that_github_keeps() {
   # THEN GitHub and the clone both keep develop
   git show-ref --verify --quiet refs/heads/develop &&
     jq -e '.remoteBranch == "kept: it is the target or the default branch" and .localBranch == "kept: the branch on GitHub was kept"' \
-      <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:')" >/dev/null
+      <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:\|^Waiting for merge request')" >/dev/null
 }
 
 test_complete_never_forces_the_target_branch() {
@@ -1369,7 +1466,7 @@ test_complete_never_forces_the_target_branch() {
       before=$(git rev-parse develop)
 
       # WHEN the pull request is completed in the clone
-      output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || exit 1
+      output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || exit 1
 
       # THEN develop keeps its local commit, and a warning names the reason
       [[ "$(git rev-parse develop)" == "$before" ]] &&
@@ -1386,11 +1483,11 @@ test_complete_skips_the_local_steps_inside_a_bare_repository() {
 
   # WHEN the pull request is completed there
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || return 1
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || return 1
 
   # THEN the local steps report that they did not run in a clone
   jq -e '.localBranch == "kept: not run in a Git clone"' \
-    <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:')" >/dev/null
+    <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:\|^Waiting for merge request')" >/dev/null
 }
 
 test_complete_ignores_a_look_alike_remote() {
@@ -1401,17 +1498,17 @@ test_complete_ignores_a_look_alike_remote() {
 
   # WHEN the pull request is completed in the clone
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || return 1
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || return 1
 
   # THEN the local steps find no remote, so nothing fetches from that host
   jq -e '.localBranch == "kept: no remote points at acme/widgets"' \
-    <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:')" >/dev/null
+    <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:\|^Waiting for merge request')" >/dev/null
 }
 
 test_gh_git_offers_the_token_to_github_only() {
   # GIVEN gh_git with a token, and no other Git configuration or prompt
   source "${SCRIPT_DIR}/lib.sh"
-  gh_init fake-token acme/widgets
+  gh_init acme/widgets
   export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_TERMINAL_PROMPT=0 GIT_ASKPASS='' SSH_ASKPASS=''
 
   # WHEN Git asks it for credentials for github.com over HTTPS, a look-alike host, and plain HTTP
@@ -1444,7 +1541,7 @@ test_complete_reports_the_merge_refusal() {
 
   # GIVEN a pull request whose head moves before the merge
   local output status
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1)
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1)
   status=$?
 
   # THEN the run fails with GitHub's reason
@@ -1482,7 +1579,7 @@ test_complete_refuses_a_pull_request_above_the_bottom_of_its_stack() {
 
   # WHEN it is completed
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) && return 1
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) && return 1
 
   # THEN the run refuses it, names the pull request to complete first, and sends no merge request
   assert_contains "$output" 'is stacked on feature/parent' &&
@@ -1501,7 +1598,7 @@ test_complete_merges_the_bottom_of_a_stack() {
 
   # WHEN it is completed
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1521,7 +1618,7 @@ test_complete_picks_up_a_pending_merge_request() {
 
   # WHEN it is completed again
   local output
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1540,7 +1637,7 @@ test_complete_reports_a_failed_merge_result() {
 
   # WHEN it is completed
   local output status
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1)
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1)
   status=$?
 
   # THEN the run fails with GitHub's reason, and no branch is deleted
@@ -1559,7 +1656,7 @@ test_complete_reports_an_enqueued_merge_result() {
 
   # WHEN it is completed
   local output status
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1)
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1)
   status=$?
 
   # THEN the run fails, names the merge queue, and reports no merge
@@ -1585,7 +1682,7 @@ test_complete_keeps_the_pending_hint_when_a_poll_fails() {
 
   # WHEN it is completed
   local output status
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1)
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1)
   status=$?
 
   # THEN the run fails with the pending hint, not as a failed merge, and reports no merge
@@ -1604,7 +1701,7 @@ test_complete_refuses_a_pending_request_with_another_method() {
 
   # WHEN it is completed
   local output status
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1)
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1)
   status=$?
 
   # THEN the run refuses to adopt that request, names it and its method, and never polls it
@@ -1615,6 +1712,39 @@ test_complete_refuses_a_pending_request_with_another_method() {
     [[ ! -s "$COMPLETE_POLLS" ]]
 }
 
+test_complete_refuses_a_pending_request_for_another_head() {
+  # GIVEN a pending squash request that another client queued for an older head
+  COMPLETE_PULL=$(complete_pull_json open false false '"d"')
+  export COMPLETE_PULL
+  COMPLETE_POLL_RESULT=$(complete_async_merged m1)
+  complete_async_curl "$(complete_async_pending u1 | jq -c '.details.expected_head_sha = "old"')" 22
+
+  # WHEN it is completed
+  local output
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) && return 1
+
+  # THEN the run refuses to adopt that request and never polls it
+  assert_contains "$output" 'is already pending for another head commit' && [[ ! -s "$COMPLETE_POLLS" ]]
+}
+
+test_complete_skips_cleanup_when_another_client_merged() {
+  # GIVEN a pull request that another client merges between the read and the merge request
+  complete_origin_fixture
+  COMPLETE_PULL=$(complete_pull_json open false false '"d"')
+  export COMPLETE_PULL
+  complete_async_curl "$(complete_async_merged m9)"
+
+  # WHEN it is completed
+  local output
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1) || return 1
+
+  # THEN the run reports that merge without a method or a subject, and keeps the branch
+  jq -e '. == {id: 42, merged: true, alreadyMerged: true, commit: "m9", cleanup: "skipped"}' \
+    <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:')" >/dev/null &&
+    assert_contains "$output" 'another client merged pull request 42 first' &&
+    git -C origin.git show-ref --verify --quiet refs/heads/feature/x
+}
+
 test_complete_reports_a_top_level_merge_error() {
   # GIVEN a merge request that GitHub refuses with an ordinary error body, as for a 403 or 422
   COMPLETE_PULL=$(complete_pull_json open false false '"d"')
@@ -1623,7 +1753,7 @@ test_complete_reports_a_top_level_merge_error() {
 
   # WHEN it is completed
   local output status
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1)
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1)
   status=$?
 
   # THEN the run fails with GitHub's message
@@ -1642,7 +1772,7 @@ test_complete_gives_up_on_a_merge_that_stays_pending() {
 
   # WHEN it is completed, with the zero interval of the tests counting as a second per poll
   local output status
-  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" fake-token acme/widgets 42 2>&1)
+  output=$(bash "${SCRIPT_DIR}/complete_pr.sh" acme/widgets 42 2>&1)
   status=$?
 
   # THEN the run polls twice, fails, says how to pick the request up, and reports no merge
@@ -1670,7 +1800,7 @@ test_retarget_changes_the_base_branch() {
 
   # WHEN it is retargeted
   local output
-  output=$(bash "${SCRIPT_DIR}/retarget_pr.sh" fake-token acme/widgets 42 refs/heads/feature/parent 2>&1) || {
+  output=$(bash "${SCRIPT_DIR}/retarget_pr.sh" acme/widgets 42 refs/heads/feature/parent 2>&1) || {
     printf '%s\n' "$output" >&2
     return 1
   }
@@ -1691,7 +1821,7 @@ test_retarget_reports_the_refusal() {
 
   # WHEN the retarget runs
   local output status
-  output=$(bash "${SCRIPT_DIR}/retarget_pr.sh" fake-token acme/widgets 42 nope 2>&1)
+  output=$(bash "${SCRIPT_DIR}/retarget_pr.sh" acme/widgets 42 nope 2>&1)
   status=$?
 
   # THEN the run fails with GitHub's reason
@@ -1723,24 +1853,24 @@ test_run_dispatches_fetch_vote_resolve_complete_and_retarget() {
   # GIVEN run.sh with stub workers
   # THEN fetch forwards the path and the ref, # included
   [[ "$(bash "${temp_root}/scripts/run.sh" fetch /src/a.cs 'bugfix/#9')" \
-    == 'fake-token|acme/widgets|/src/a.cs|bugfix/#9' ]] &&
-    # AND vote forwards three slots, the body empty when omitted
-    [[ "$(bash "${temp_root}/scripts/run.sh" vote 42 approve)" \
-      == 'fake-token|acme/widgets|42|approve|' ]] &&
-    [[ "$(bash "${temp_root}/scripts/run.sh" vote 42 comment 'A question.')" \
-      == 'fake-token|acme/widgets|42|comment|A question.' ]] &&
+    == 'acme/widgets|/src/a.cs|bugfix/#9' ]] &&
+    # AND vote forwards four slots, the body empty when omitted
+    [[ "$(bash "${temp_root}/scripts/run.sh" vote 42 approve abc123)" \
+      == 'acme/widgets|42|approve|abc123|' ]] &&
+    [[ "$(bash "${temp_root}/scripts/run.sh" vote 42 comment abc123 'A question.')" \
+      == 'acme/widgets|42|comment|abc123|A question.' ]] &&
     # AND resolve and unresolve forward their own mode
     [[ "$(bash "${temp_root}/scripts/run.sh" resolve PRRT_1)" \
-      == 'fake-token|acme/widgets|PRRT_1|resolve' ]] &&
+      == 'acme/widgets|PRRT_1|resolve' ]] &&
     [[ "$(bash "${temp_root}/scripts/run.sh" unresolve PRRT_1)" \
-      == 'fake-token|acme/widgets|PRRT_1|unresolve' ]] &&
+      == 'acme/widgets|PRRT_1|unresolve' ]] &&
     # AND complete forwards the pull request number only
     [[ "$(bash "${temp_root}/scripts/run.sh" complete 42)" \
-      == 'fake-token|acme/widgets|42' ]] &&
+      == 'acme/widgets|42' ]] &&
     ! bash "${temp_root}/scripts/run.sh" complete 42 extra 2>/dev/null &&
     # AND retarget forwards the pull request number and the target branch
     [[ "$(bash "${temp_root}/scripts/run.sh" retarget 42 feature/parent)" \
-      == 'fake-token|acme/widgets|42|feature/parent' ]] &&
+      == 'acme/widgets|42|feature/parent' ]] &&
     ! bash "${temp_root}/scripts/run.sh" retarget 42 2>/dev/null
 }
 
@@ -1789,6 +1919,9 @@ run_test 'edit fails when the stored text differs' test_edit_fails_when_the_stor
 run_test 'delete dispatches on the comment type' test_delete_dispatches_on_comment_type
 run_test 'edit and delete reject an unknown node type' test_edit_and_delete_reject_unknown_node_type
 run_test 'vote maps to review events' test_vote_maps_to_review_events
+run_test 'vote refuses a moved head' test_vote_refuses_a_moved_head
+run_test 'mutations refuse nodes outside the pull requests of the repository' test_mutations_refuse_nodes_outside_the_repository_pull_requests
+run_test 'comment refuses an issue number' test_comment_refuses_an_issue_number
 run_test 'vote rejects bad arguments before HTTP' test_vote_rejects_bad_arguments_before_http
 run_test 'vote reports the own-PR refusal' test_vote_reports_own_pr_refusal
 run_test 'publish marks a draft ready' test_publish_marks_a_draft_ready
@@ -1814,6 +1947,8 @@ run_test 'complete gives up on a merge that stays pending' test_complete_gives_u
 run_test 'complete reports an enqueued merge result' test_complete_reports_an_enqueued_merge_result
 run_test 'complete keeps the pending hint when a poll fails' test_complete_keeps_the_pending_hint_when_a_poll_fails
 run_test 'complete refuses a pending request with another method' test_complete_refuses_a_pending_request_with_another_method
+run_test 'complete refuses a pending request for another head' test_complete_refuses_a_pending_request_for_another_head
+run_test 'complete skips the cleanup when another client merged' test_complete_skips_cleanup_when_another_client_merged
 run_test 'complete reports a top-level merge error' test_complete_reports_a_top_level_merge_error
 run_test 'retarget changes the base branch' test_retarget_changes_the_base_branch
 run_test 'retarget reports the refusal' test_retarget_reports_the_refusal

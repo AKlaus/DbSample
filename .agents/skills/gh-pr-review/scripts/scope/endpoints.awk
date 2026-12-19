@@ -1,6 +1,7 @@
 # endpoints.awk — List the HTTP endpoints of one ASP.NET Core controller file.
 #
-# Output, one tab-separated row per endpoint: verb, route, policy, first line, last line, file. The
+# Output, one tab-separated row per endpoint: verb, route, policy, first line, last line, file,
+# and content, which is the lines of the action without white space. The
 # route joins the controller [Route] prefix and the action template. The policy is the action's
 # own Authorize or AllowAnonymous attribute, else the controller's. The line range runs from the
 # action's doc comment to its last line of code, so a changed line inside it marks the endpoint as
@@ -144,9 +145,11 @@ function combine(prefix, t, method,   r) {
   return r
 }
 
-function close_span(last_line,   i) {
+function close_span(last_line,   i, content) {
   if (span_open) {
-    for (i = 1; i <= pending; i++) print rows[i] "\t" span_start "\t" last_line "\t" file
+    content = ""
+    for (i = span_start; i <= last_line; i++) if (source[i] != "") content = content source[i] "\037"
+    for (i = 1; i <= pending; i++) print rows[i] "\t" span_start "\t" last_line "\t" file "\t" content
   }
   span_open = 0
 }
@@ -180,6 +183,8 @@ function start_member(first_line, declaration,   n, i, method, method_route, pol
   sub(/\r$/, "", line)
   text = line
   sub(/^[ \t]+/, "", text)
+  source[NR] = line
+  gsub(/[ \t]/, "", source[NR])
 
   if (in_attribute) {
     attributes = attributes " " text

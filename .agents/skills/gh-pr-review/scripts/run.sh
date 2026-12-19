@@ -12,7 +12,7 @@
 #   bash scripts/run.sh reply <id> <message>                              # reply in a review thread (PRRT_…), or quote-reply to a general comment (IC_…)
 #   bash scripts/run.sh edit <comment_id> <message>                       # replace the text of your own comment (IC_… or PRRC_…)
 #   bash scripts/run.sh delete <comment_id>                               # delete your own comment (IC_… or PRRC_…)
-#   bash scripts/run.sh vote <pr> <approve|request-changes|comment> [body] # submit a review
+#   bash scripts/run.sh vote <pr> <approve|request-changes|comment> <commit> [body] # submit a review of the commit you read
 #   bash scripts/run.sh describe <pr> <description>                       # overwrite the PR description
 #   bash scripts/run.sh title <pr> <title>                                # overwrite the PR title
 #   bash scripts/run.sh retarget <pr> <target>                           # change the PR's target branch (short name or refs/heads/ ref)
@@ -69,11 +69,13 @@ shift
 case "$ACTION" in
   list | review | publish | complete | delete | resolve | unresolve) require_max_positionals "$ACTION" 1 $# ;;
   fetch | reply | edit | describe | title | retarget)                require_max_positionals "$ACTION" 2 $# ;;
-  vote)                                                              require_max_positionals "$ACTION" 3 $# ;;
+  vote)                                                              require_max_positionals "$ACTION" 4 $# ;;
   comment)                                                           require_max_positionals "$ACTION" 5 $# ;;
 esac
 
-GH=("$GITHUB_TOKEN" "$GITHUB_REPOSITORY")
+# The worker reads the token from its environment: every user of the machine can read arguments.
+export GH_SKILL_TOKEN="$GITHUB_TOKEN"
+GH=("$GITHUB_REPOSITORY")
 
 case "$ACTION" in
   list)
@@ -110,7 +112,8 @@ case "$ACTION" in
     bash "${SCRIPT_DIR}/delete_comment.sh" "${GH[@]}" "${1:?Missing COMMENT_ID}"
     ;;
   vote)
-    bash "${SCRIPT_DIR}/vote_pr.sh" "${GH[@]}" "${1:?Missing PR}" "${2:?Missing EVENT (approve|request-changes|comment)}" "${3:-}"
+    bash "${SCRIPT_DIR}/vote_pr.sh" "${GH[@]}" "${1:?Missing PR}" "${2:?Missing EVENT (approve|request-changes|comment)}" \
+      "${3:?Missing COMMIT (the sourceCommit that review printed)}" "${4:-}"
     ;;
   describe)
     bash "${SCRIPT_DIR}/update_description.sh" "${GH[@]}" "${1:?Missing PR}" "${2:?Missing DESCRIPTION}"

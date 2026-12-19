@@ -4,7 +4,8 @@ REST endpoints below are relative to `https://api.github.com/repos/{owner}/{repo
 scripts build from `GITHUB_REPOSITORY` as `REPO_URL`. GraphQL operations go to
 `POST https://api.github.com/graphql`.
 
-Every request sends these headers:
+The scripts give curl the `Authorization` header through a file descriptor, and workers get the token in
+`GH_SKILL_TOKEN`, so no command line holds it. Every request sends these headers:
 ```
 Authorization: Bearer <GITHUB_TOKEN>
 Accept: application/vnd.github+json
@@ -130,7 +131,8 @@ version too. Body: `{ "merge_method": "squash", "merge_action": "direct_merge", 
 head that `complete` read; GitHub cancels the merge if the head moves. The `PUT` answers `202`
 with `{ "status": "pending", "details": { "uuid": ... } }`, `200` when the pull request is already
 merged, `400` when it is not ready, and `409`, with the pending request's UUID, when a request is
-already pending; `complete` polls that one. The `GET` answers the same shape; the final `status`
+already pending; `complete` polls that one if it squashes the same head. A `200` with `merged` means
+that another client merged first, so `complete` reports it and skips the cleanup. The `GET` answers the same shape; the final `status`
 is `merged` (with `details.sha`), `failed` (with `details.message`: a failed required check, a
 missing approval, a conflict, or squash merges turned off), or `enqueued` for a merge queue, which
 `complete` reports as not merged. The merge needs **Contents → Read and write**.
@@ -168,6 +170,7 @@ only `protocol=https` and `host=github.com`, so another host never receives the 
 ```
 POST /issues/{number}/comments
 ```
+The script first reads `GET /pulls/{number}`, because this endpoint also accepts an ordinary issue.
 Body: `{ "body": "Your comment" }`. Returns `node_id` (`IC_…`).
 
 ### Review comment (`comment <pr> <text> <commit> <file> [line]`)
@@ -188,13 +191,17 @@ side, and `path` must be a file of the PR. Otherwise GitHub answers `422`. It al
 Returns `node_id` (`PRRC_…`); the new thread's id appears in `review`.
 
 ### Reply (`reply`)
-The script first reads the node:
+`reply`, `edit`, `delete`, `resolve`, and `unresolve` first read the node:
 ```graphql
 node(id: $id) {
   __typename
-  ... on IssueComment { url body author { login } pullRequest { id } }
+  ... on IssueComment { url body author { login } pullRequest { id } repository { nameWithOwner } }
+  ... on PullRequestReviewComment { pullRequest { id } repository { nameWithOwner } }
+  ... on PullRequestReviewThread { pullRequest { id } repository { nameWithOwner } }
 }
 ```
+They refuse a node that is not on a pull request of `GITHUB_REPOSITORY`, because node ids are global.
+
 A review thread (`PullRequestReviewThread`) gets a nested reply:
 ```graphql
 mutation($thread: ID!, $body: String!) {
@@ -212,7 +219,7 @@ open code span closed. Quoting the Markdown keeps code spans such as `` `@name` 
 mention notifies the author.
 
 ### Edit a comment (`edit`)
-The script first reads `node(id) { __typename }`, then runs one of:
+After the node check under **Reply**, the script runs one of:
 ```graphql
 updateIssueComment(input: {id: $id, body: $body}) { issueComment { id body } }
 updatePullRequestReviewComment(input: {pullRequestReviewCommentId: $id, body: $body}) {
@@ -230,7 +237,7 @@ deletePullRequestReviewComment(input: {id: $id}) { clientMutationId }
 Deleting the only comment of a review thread removes the thread.
 
 ### Resolve or reopen (`resolve`, `unresolve`)
-The script reads `node(id) { __typename }`, then runs, for a review thread:
+After the node check under **Reply**, the script runs, for a review thread:
 ```graphql
 resolveReviewThread(input: {threadId: $id}) { thread { id isResolved path } }
 unresolveReviewThread(input: {threadId: $id}) { thread { id isResolved path } }
@@ -251,7 +258,8 @@ report the new state.
 ```
 POST /pulls/{number}/reviews
 ```
-Body: `{ "event": "APPROVE" | "REQUEST_CHANGES" | "COMMENT", "body": "…" }`. `body` is omitted
+The script first reads `GET /pulls/{number}` and refuses when `head.sha` is not the reviewed commit.
+Body: `{ "event": "APPROVE" | "REQUEST_CHANGES" | "COMMENT", "commit_id": "<commit>", "body": "…" }`. `body` is omitted
 when empty, which only `APPROVE` allows. GitHub refuses `APPROVE` and `REQUEST_CHANGES` from the
 PR's author with `422`.
 

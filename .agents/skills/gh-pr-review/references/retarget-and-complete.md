@@ -22,7 +22,8 @@ minutes, until it is merged or failed. It merges the head commit that it read, s
 read makes GitHub cancel the merge. Branch protection and repository rules run only when the merge
 runs, so a failed required check, a missing approval, or a conflict arrives as a failed result,
 and the script prints the reason. A run that gives up while the merge is still pending says so;
-running `complete` again picks the pending request up. The token needs **Contents → Read and
+running `complete` again picks the pending request up, if it squashes the same head. If another client
+merges first, `complete` reports that and deletes no branch. The token needs **Contents → Read and
 write**, as `references/setup.md` describes.
 
 After the merge, `complete` deletes the PR's branch on GitHub and in the local clone, and

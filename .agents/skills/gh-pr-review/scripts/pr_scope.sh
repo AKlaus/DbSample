@@ -207,8 +207,9 @@ while IFS=$'\t' read -r category status first second; do
     metric 'Database migrations' "$status"
   fi
 
-  # Projects and dependencies: what each project builds on, which is the architecture.
-  if [[ "$category" == production ]]; then
+  # Projects and dependencies: what each project builds on, which is the architecture. Test projects
+  # count here too: a test package upgrade is a tangible change.
+  if [[ "$category" == production || "$category" == test ]]; then
     case "$name" in
       *.csproj)
         if [[ "$change" != modified ]]; then

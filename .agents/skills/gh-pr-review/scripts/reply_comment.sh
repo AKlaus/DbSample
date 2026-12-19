@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # reply_comment.sh — Reply to a review thread or a general comment on a GitHub pull request
-# Usage: bash reply_comment.sh <GITHUB_TOKEN> <OWNER/REPO> <ID> <COMMENT>
+# Usage: bash reply_comment.sh <OWNER/REPO> <ID> <COMMENT>
 #
 # ID is an id as review prints it. A review thread (PRRT_…) gets the reply nested in the thread. A
 # general comment (IC_…) has no thread on GitHub, so the reply is a new general comment that quotes
@@ -9,22 +9,15 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-TOKEN="${1:?Missing GITHUB_TOKEN}"
-REPOSITORY="${2:?Missing GITHUB_REPOSITORY}"
-TARGET_ID="${3:?Missing THREAD_OR_COMMENT_ID}"
-COMMENT="${4:?Missing COMMENT}"
+REPOSITORY="${1:?Missing GITHUB_REPOSITORY}"
+TARGET_ID="${2:?Missing THREAD_OR_COMMENT_ID}"
+COMMENT="${3:?Missing COMMENT}"
 
-gh_init "$TOKEN" "$REPOSITORY"
+gh_init "$REPOSITORY"
 warn_body_text "the reply" "$COMMENT"
 
-NODE=$(gh_graphql '
-  query($id: ID!) {
-    node(id: $id) {
-      __typename
-      ... on IssueComment { url body author { login } pullRequest { id } }
-    }
-  }' "$(jq -n --arg id "$TARGET_ID" '{id: $id}')" "'${TARGET_ID}' was not found.")
-KIND=$(printf '%s' "$NODE" | jq -r '.node.__typename // empty')
+NODE=$(gh_pull_request_node "$TARGET_ID")
+KIND=$(printf '%s' "$NODE" | jq -r '.__typename // empty')
 
 case "$KIND" in
   PullRequestReviewThread)
@@ -40,7 +33,6 @@ case "$KIND" in
       '.addPullRequestReviewThreadReply.comment | {kind: "thread", inReplyTo: $thread, id: .id, content: .body, url: .url}'
     ;;
   IssueComment)
-    require_json_field "$NODE" '.node.pullRequest.id' "'${TARGET_ID}' is not a comment on a pull request."
     # The quote is the first non-empty line of the Markdown body that is not itself a quote, so a
     # reply to a quote-reply quotes its answer rather than its "@x wrote" lead. It comes from the
     # Markdown, not the rendered text, so a code span such as `@name` or `#12` stays code instead
@@ -48,20 +40,18 @@ case "$KIND" in
     # code span that the cut leaves open is closed. A deleted account has no login, so the mention
     # falls back to a link.
     BODY=$(printf '%s' "$NODE" | jq --arg reply "$COMMENT" '
-      .node as $c
+      . as $c
       | ($c.body | split("\n") | map(select(test("\\S") and (test("^\\s*>") | not))) | first // "")
           as $line
       | (if ($line | length) > 200 then $line[0:200] + "…" else $line end) as $cut
       | (if ([$cut | scan("`")] | length) % 2 == 1 then $cut + "`" else $cut end) as $quote
       | (if $c.author.login then "@\($c.author.login) [wrote](\($c.url)):" else "[Comment](\($c.url)):" end) as $lead
       | "> \($lead)\n> \($quote)\n\n\($reply)"')
-    # The reply goes to the pull request that holds the comment, as the lookup names it, rather than
-    # to a PR number in the configured repository: an id from another repository would otherwise
-    # land on an unrelated PR with the same number.
+    # The reply goes to the pull request that holds the comment, as the lookup names it.
     DATA=$(gh_graphql '
       mutation($subject: ID!, $body: String!) {
         addComment(input: {subjectId: $subject, body: $body}) { commentEdge { node { id body url } } }
-      }' "$(printf '%s' "$NODE" | jq --argjson body "$BODY" '{subject: .node.pullRequest.id, body: $body}')" \
+      }' "$(printf '%s' "$NODE" | jq --argjson body "$BODY" '{subject: .pullRequest.id, body: $body}')" \
       "reply to ${TARGET_ID} was not posted.")
     require_json_field "$DATA" '.addComment.commentEdge.node.id' "reply to ${TARGET_ID} was not posted."
     printf '%s' "$DATA" | jq --arg target "$TARGET_ID" \

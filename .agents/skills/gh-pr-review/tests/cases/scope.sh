@@ -210,6 +210,9 @@ test_scope_lists_dependencies_and_configuration_keys() {
     '    <PackageReference Include="CsvHelper" />' \
     '    <ProjectReference Include="..\Domain\Domain.csproj" />' \
     '  </ItemGroup>' '</Project>' >svc/Api/Api.csproj
+  mkdir -p svc/Tests/Domain.Tests
+  printf '%s\n' '<Project>' '  <PackageReference Include="xunit" Version="2.9.2" />' '</Project>' \
+    >svc/Tests/Domain.Tests/Domain.Tests.csproj
   printf '{ "Widgets": { "PageSize": 20 }, "ConnectionStrings": { "Db": "secret-old" } }\n' \
     >svc/Api/appsettings.json
   scope_commit base
@@ -218,6 +221,8 @@ test_scope_lists_dependencies_and_configuration_keys() {
     '    <ProjectReference Include="..\Domain\Domain.csproj" />' \
     '    <ProjectReference Include="..\..\lib\ObjectStore\ObjectStore.csproj" />' \
     '  </ItemGroup>' '</Project>' >svc/Api/Api.csproj
+  printf '%s\n' '<Project>' '  <PackageReference Include="xunit" Version="2.9.3" />' '</Project>' \
+    >svc/Tests/Domain.Tests/Domain.Tests.csproj
   printf '{ "Widgets": { "PageSize": 50, "MaxPages": 5 }, "ConnectionStrings": { "Db": "secret-new" } }\n' \
     >svc/Api/appsettings.json
   scope_commit head
@@ -228,10 +233,11 @@ test_scope_lists_dependencies_and_configuration_keys() {
   }
 
   assert_contains "$output" '| Project references | 1 |  |  |' &&
-    assert_contains "$output" '| Package dependencies |  |  | 1 |' &&
+    assert_contains "$output" '| Package dependencies |  | 1 | 1 |' &&
     assert_contains "$output" '| Configuration keys | 1 |  |  |' &&
     assert_contains "$output" '- `svc/Api` project reference: added `lib/ObjectStore`' &&
     assert_contains "$output" '- `svc/Api` package reference: removed `CsvHelper`' &&
+    assert_contains "$output" '- `svc/Tests/Domain.Tests` package reference: changed `xunit` 2.9.2 -> 2.9.3' &&
     assert_contains "$output" '- `svc/Api/appsettings.json`: added `Widgets:MaxPages`' &&
     # A changed value is not a new key, and values never print: they can hold secrets.
     assert_not_contains "$output" 'PageSize' &&
@@ -405,7 +411,20 @@ test_scope_reads_partial_controller_files() {
   }
 
   assert_contains "$output" '| `svc` | Added | `DELETE api/widgets/{id:long}` | RequireUser |' &&
-    assert_not_contains "$output" '`POST api/widgets`'
+    assert_not_contains "$output" '`POST api/widgets`' || return 1
+
+  # AND an action that moves with different spacing is no change, while one that moves with an edit is
+  sed 's/=> service.Create(request, ct)/=>  service.Create( request, ct)/' \
+    svc/Api/Controllers/WidgetController.Command.cs >moved.tmp
+  mv moved.tmp svc/Api/Controllers/WidgetController.Command.cs
+  scope_commit respaced
+  output=$(scope_run base respaced 2>&1) && assert_not_contains "$output" '`POST api/widgets`' || return 1
+  sed 's/service.Create( request, ct)/service.CreateDraft(request, ct)/' \
+    svc/Api/Controllers/WidgetController.Command.cs >moved.tmp
+  mv moved.tmp svc/Api/Controllers/WidgetController.Command.cs
+  scope_commit edited
+  output=$(scope_run base edited 2>&1) &&
+    assert_contains "$output" '| `svc` | Changed | `POST api/widgets` | RequireUser |'
 }
 
 # Arguments: the head's Create message, the head's with-delete or without-delete, the endpoint that

@@ -77,9 +77,9 @@ If none or several match, ask only which PR to review.
 | Reply                     | `bash .agents/skills/gh-pr-review/scripts/run.sh reply <thread_id or general_comment_id> "Your comment"`  |
 | Edit your comment         | `bash .agents/skills/gh-pr-review/scripts/run.sh edit <comment_id> "New text"`                            |
 | Delete your comment       | `bash .agents/skills/gh-pr-review/scripts/run.sh delete <comment_id>`                                     |
-| Approve                   | `bash .agents/skills/gh-pr-review/scripts/run.sh vote <pr> approve ["Body"]`                              |
-| Request changes           | `bash .agents/skills/gh-pr-review/scripts/run.sh vote <pr> request-changes "Reason"`                      |
-| Comment without a verdict | `bash .agents/skills/gh-pr-review/scripts/run.sh vote <pr> comment "Body"`                                |
+| Approve                   | `bash .agents/skills/gh-pr-review/scripts/run.sh vote <pr> approve <commit> ["Body"]`                     |
+| Request changes           | `bash .agents/skills/gh-pr-review/scripts/run.sh vote <pr> request-changes <commit> "Reason"`             |
+| Comment without a verdict | `bash .agents/skills/gh-pr-review/scripts/run.sh vote <pr> comment <commit> "Body"`                       |
 | Update description        | `bash .agents/skills/gh-pr-review/scripts/run.sh describe <pr> "New description"`                         |
 | Update title              | `bash .agents/skills/gh-pr-review/scripts/run.sh title <pr> "New title"`                                  |
 | Change the target branch  | `bash .agents/skills/gh-pr-review/scripts/run.sh retarget <pr> <branch>`                                  |
@@ -134,6 +134,8 @@ account has an unsubmitted (pending) review on the PR, for example one started i
 or discard that review, or post a general comment with a permalink to the line.
 
 ### Review events for `vote`
+
+`<commit>` is the full `sourceCommit` that `review` printed. `vote` refuses when the head has moved since.
 
 | Event             | Meaning                         | Body                             |
 |-------------------|---------------------------------|----------------------------------|

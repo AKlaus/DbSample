@@ -9,7 +9,8 @@
 # action changes neither its neighbours nor the action itself, which another file can still hold.
 #
 # Endpoints compare by service, verb, and route across all touched classes, so an action that
-# moves to another file of a partial class, or to a renamed controller, is not a change. The
+# moves to another file of a partial class, or to a renamed controller, is not a change
+# unless its content differs: a moved action has no changed lines of its own to compare. The
 # service is part of the key, because two services can serve one route.
 #
 # Output, one tab-separated row per endpoint that differs: change, service, endpoint
@@ -33,6 +34,8 @@ FILENAME == ARGV[1] {
 FILENAME == ARGV[2] {
   key = $1 "\t" $2 " " $3
   base_policy[key] = $4
+  base_file[key] = $7
+  base_content[key] = $8
   for (i = 1; i <= ranges; i++) {
     if (range_rule[i] == "base" && range_file[i] == $7 && range_first[i] >= $5 && range_last[i] <= $6 &&
         (range_first[i] > $5 || range_last[i] < $6)) {
@@ -53,7 +56,7 @@ FILENAME == ARGV[2] {
     print "Policy changed\t" key "\t" base_policy[key] " -> " $4
     next
   }
-  if (key in base_changed) {
+  if (key in base_changed || (base_file[key] != $7 && base_content[key] != $8)) {
     print "Changed\t" key "\t" $4
     next
   }

@@ -6,7 +6,11 @@
 # depends on nothing another case file defines.
 
 test_all_scripts_parse() {
-  bash -n "${SCRIPT_DIR}"/*.sh
+  # bash -n reads one file only, so each script gets its own run.
+  local script
+  for script in "${SCRIPT_DIR}"/*.sh; do
+    bash -n "$script" || return 1
+  done
 }
 
 test_gh_init_and_path_helpers() {
@@ -14,7 +18,7 @@ test_gh_init_and_path_helpers() {
   source "${SCRIPT_DIR}/lib.sh"
 
   # GIVEN an owner/repo pair
-  gh_init fake-token acme/widgets
+  gh_init acme/widgets
 
   # THEN the REST root is repository-scoped, and refs and paths are normalised for GitHub
   [[ "$REPO_URL" == "https://api.github.com/repos/acme/widgets" ]] &&
@@ -23,7 +27,37 @@ test_gh_init_and_path_helpers() {
     [[ "$(gh_ref_to_branch feature/x)" == 'feature/x' ]] &&
     [[ "$(gh_repo_path /Api/a.cs)" == 'Api/a.cs' ]] &&
     # AND a repository name without its owner is refused
-    ! (gh_init fake-token widgets) 2>/dev/null
+    ! (GH_SKILL_TOKEN=fake-token gh_init widgets) 2>/dev/null
+}
+
+test_curl_gets_the_token_outside_its_arguments() {
+  set -euo pipefail
+  source "${SCRIPT_DIR}/lib.sh"
+  # The stub logs its arguments and stdin, and reads the header file that -H names.
+  curl() {
+    local header="${2#@}"
+    printf 'args: %s\nheader: %s\n' "$*" "$(cat "$header")"
+    [[ "$*" != *--data-binary* ]] || printf 'body: %s\n' "$(cat)"
+  }
+  gh_init acme/widgets
+
+  # GIVEN a GET, a request with a body, and Git Bash, whose curl cannot open /dev/fd
+  local get post windows
+  get=$(gh_api GET https://api.github.com/x)
+  post=$(gh_api POST https://api.github.com/x '{"a":1}')
+  cygpath() { printf '%s' "$2"; }
+  windows=$(gh_api POST https://api.github.com/x '{"a":1}')
+
+  # THEN curl reads the token from a file, its arguments hold no token, and the body stays on stdin
+  local output
+  for output in "$get" "$post" "$windows"; do
+    assert_contains "$output" 'header: Authorization: Bearer fake-token' || return 1
+    assert_not_contains "$(grep '^args: ' <<<"$output")" 'fake-token' || return 1
+  done
+  assert_contains "$post" 'body: {"a":1}' && assert_contains "$windows" 'body: {"a":1}' &&
+    # AND no child process inherits the token, and the temporary file is gone
+    ! env | grep -q 'fake-token' &&
+    [[ ! -e "$(sed -n 's/^args: -H @\([^ ]*\) .*/\1/p' <<<"$windows")" ]]
 }
 
 test_body_guards_cover_bodies_but_not_titles() {
@@ -36,9 +70,9 @@ test_body_guards_cover_bodies_but_not_titles() {
   # GIVEN a plain-text reference sent to a PR description and a PR title
   local body_output title_output
   body_output=$(bash "${SCRIPT_DIR}/update_description.sh" \
-    fake-token o/r 42 'Follows PR 41.' 2>&1)
+    o/r 42 'Follows PR 41.' 2>&1)
   title_output=$(bash "${SCRIPT_DIR}/update_title.sh" \
-    fake-token o/r 42 'PR 41 follow-up' 2>&1)
+    o/r 42 'PR 41 follow-up' 2>&1)
 
   # THEN the body is warned about the reference
   assert_contains "$body_output" 'the description names a pull request as plain text' &&
@@ -75,18 +109,19 @@ test_run_rejects_extra_positionals() {
     assert_contains "$output" '.agents/skills/_shared/references/text.md' &&
     # AND the correctly quoted call still reaches the worker intact
     [[ "$(bash "${temp_root}/scripts/run.sh" describe 42 'He said lease here.')" \
-      == 'fake-token|o/r|42|He said lease here.' ]] &&
+      == 'o/r|42|He said lease here.' ]] &&
     # AND an action's optional trailing slots stay usable: comment takes five
     [[ "$(bash "${temp_root}/scripts/run.sh" comment 42 'Body.' abc123 src/a.cs 12)" \
-      == 'fake-token|o/r|42|Body.|abc123|src/a.cs|12' ]] &&
+      == 'o/r|42|Body.|abc123|src/a.cs|12' ]] &&
     ! bash "${temp_root}/scripts/run.sh" comment 42 'Body.' abc123 src/a.cs 12 spurious >/dev/null 2>&1 &&
-    # AND vote binds its event and body and refuses a fourth slot
-    [[ "$(bash "${temp_root}/scripts/run.sh" vote 42 request-changes 'Body.')" \
-      == 'fake-token|o/r|42|request-changes|Body.' ]] &&
-    ! bash "${temp_root}/scripts/run.sh" vote 42 comment 'Body.' spurious >/dev/null 2>&1
+    # AND vote binds its event, commit, and body, and refuses a fifth slot
+    [[ "$(bash "${temp_root}/scripts/run.sh" vote 42 request-changes abc123 'Body.')" \
+      == 'o/r|42|request-changes|abc123|Body.' ]] &&
+    ! bash "${temp_root}/scripts/run.sh" vote 42 comment abc123 'Body.' spurious >/dev/null 2>&1
 }
 
 run_test 'all scripts parse' test_all_scripts_parse
 run_test 'gh_init and the path helpers normalise for GitHub' test_gh_init_and_path_helpers
+run_test 'curl gets the token outside its arguments' test_curl_gets_the_token_outside_its_arguments
 run_test 'body guards cover bodies but not titles' test_body_guards_cover_bodies_but_not_titles
 run_test 'run.sh rejects a body split into extra positionals' test_run_rejects_extra_positionals

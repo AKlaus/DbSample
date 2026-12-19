@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # complete_pr.sh — Squash-merge a GitHub pull request, with its description as the commit message
-# Usage: bash complete_pr.sh <GITHUB_TOKEN> <OWNER/REPO> <PR>
+# Usage: bash complete_pr.sh <OWNER/REPO> <PR>
 #
 # The commit subject is "<PR title> (#<PR>)", the form GitHub gives a squash commit by default. The
 # commit message is the PR description, copied as it stands when the PR is read. The merge names
@@ -23,12 +23,11 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-TOKEN="${1:?Missing GITHUB_TOKEN}"
-REPOSITORY="${2:?Missing GITHUB_REPOSITORY}"
-PR="${3:?Missing PR}"
+REPOSITORY="${1:?Missing GITHUB_REPOSITORY}"
+PR="${2:?Missing PR}"
 
 gh_require_pr_number "$PR"
-gh_init "$TOKEN" "$REPOSITORY"
+gh_init "$REPOSITORY"
 # The fields this script reads from the pull request are the same in both API versions.
 GH_API_VERSION="$GH_STACK_API_VERSION"
 
@@ -75,20 +74,37 @@ merge_error() {
   printf '%s' "$1" | jq -c '.details // .' 2>/dev/null || printf '%s' "$1"
 }
 
-# 202: accepted, with the UUID to poll. 200: already merged, or already queued. 409: another
-# request for this pull request is pending, and the body carries that request's UUID, so the
-# script polls it rather than failing. 400: the pull request is not ready, such as a closed one.
+# 202: accepted, with the UUID to poll. 200: already merged by another client, or already queued. 409:
+# another request for this pull request is pending, and the body carries that request's UUID, so the
+# script polls it rather than failing, if it merges the same head the same way. 400: the pull request is not ready, such as a closed one.
 # Branch protection and repository rules run only when the merge runs, so a rule failure arrives
 # as a failed result while polling, not as a refusal here.
-RESPONSE=$(gh_api PUT "${REPO_URL}/pulls/${PR}/merge-async" "$BODY") \
-  || printf '%s' "$RESPONSE" | jq -e '.status == "pending" and .details.uuid' >/dev/null \
-  || fail_with_body "$(merge_error "$RESPONSE")" "pull request ${PR} was not merged."
+ADOPTED=false
+if ! RESPONSE=$(gh_api PUT "${REPO_URL}/pulls/${PR}/merge-async" "$BODY"); then
+  printf '%s' "$RESPONSE" | jq -e '.status == "pending" and .details.uuid' >/dev/null \
+    || fail_with_body "$(merge_error "$RESPONSE")" "pull request ${PR} was not merged."
+  ADOPTED=true
+fi
 require_json_field "$RESPONSE" '.status and .details' "pull request ${PR} was not merged."
+# An immediate merged result means that another client merged after the read above. This run did not
+# choose the method, the message, or the merged head, so it reports the merge and cleans up nothing.
+if printf '%s' "$RESPONSE" | jq -e '.status == "merged"' >/dev/null; then
+  echo "WARNING: another client merged pull request ${PR} first. No branch was deleted or updated." >&2
+  printf '%s' "$RESPONSE" | jq --argjson id "$PR" \
+    '{id: $id, merged: true, alreadyMerged: true, commit: .details.sha, cleanup: "skipped"}'
+  exit 0
+fi
 # A pending request that another client queued may merge another way; polling it would report a
 # squash this run did not make, and sending another request cannot replace it.
 if printf '%s' "$RESPONSE" | jq -e '.status == "pending"
      and (.details.merge_method != "squash" or .details.merge_action != "direct_merge")' >/dev/null; then
   echo "ERROR: merge request $(printf '%s' "$RESPONSE" | jq -r '.details.uuid') for pull request ${PR} is already pending with method $(printf '%s' "$RESPONSE" | jq -r '.details.merge_method'); GitHub may still merge it that way. Wait for it to finish before you run complete again." >&2
+  exit 1
+fi
+
+if [[ "$ADOPTED" == true ]] && ! printf '%s' "$RESPONSE" \
+    | jq -e --argjson sent "$(printf '%s' "$BODY" | jq '{sha}')" '.details.expected_head_sha == $sent.sha' >/dev/null; then
+  echo "ERROR: merge request $(printf '%s' "$RESPONSE" | jq -r '.details.uuid') for pull request ${PR} is already pending for another head commit. Wait for it to finish before you run complete again." >&2
   exit 1
 fi
 
@@ -165,6 +181,11 @@ delete_remote_branch() {
     || { echo "kept: the open pull requests could not be listed"; return; }
   if printf '%s' "$dependants" | jq -e 'length > 0' >/dev/null 2>&1; then
     echo "kept: open pull requests target it: $(printf '%s' "$dependants" | jq -r 'map("#\(.number)") | join(", ")')"
+    return
+  fi
+  # An empty or malformed response is not an answer, so only an empty array allows the deletion.
+  if ! printf '%s' "$dependants" | jq -es 'length == 1 and .[0] == []' >/dev/null 2>&1; then
+    echo "kept: could not confirm that no open pull requests target it"
     return
   fi
   scratch=$(mktemp -d)
