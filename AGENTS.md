@@ -103,10 +103,17 @@ Projects are the layers. Inside a project, group files by feature where the fram
 
 ## Pull requests
 
+Use the `gh-pr-review` skill in `.agents/skills/` to create, review, and complete PRs.
+
 - Branch from `main`, and target `main`. Name the branch `feature/<summary>`.
 - A PR does one thing: one behaviour, one refactor, one dependency upgrade, or one mechanical move.
-- Aim for 500 changed lines or fewer, without generated code. If a PR is larger, its description
-  states why the change cannot be split.
+- The budget is 500 changed production lines. If a PR is larger, its description states why the
+  change cannot be split. The ceiling is 1000 production lines, or 2000 with tests. Above it, split the
+  PR or name an exemption from `.agents/skills/gh-pr-review/references/scope.md`.
+- `bash .agents/skills/gh-pr-review/scripts/run.sh scope` checks the budget and lists the tangible
+  changes for the description. Generated code, agent tooling, and Markdown do not count.
+- Split in this order: preparatory refactors and moves, then the smallest behaviour through every
+  layer it needs.
 - `main` builds and passes every test after the merge.
 - The PR contains the tests for the behaviour it adds or changes.
 - Include only the cleanup that the change needs. Leave unrelated work for another PR.
