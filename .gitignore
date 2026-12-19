@@ -34,3 +34,6 @@ obj
 deploy
 
 *.env
+
+# Private agent configuration (holds a GitHub token)
+PROJECT_CFG.Local.md
