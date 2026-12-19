@@ -29,14 +29,26 @@ Run these commands from the repository root.
 |---|---|
 | Build | `dotnet build` |
 | Generate the SQL script | `dotnet ef migrations script -i -o CreateOrMigrateDatabase.sql --project Database/Database.csproj --startup-project Api/Api.csproj --context DataContext` |
-| Start SQL Server and create the schema | `source ./devops/start_docker_sql_server_with_new_db.sh CreateOrMigrateDatabase.sql` |
-| Test | `dotnet test` |
+| Test, if the container is already running | `dotnet test` |
 
-- The tests need the SQL Server container. If it is not running, generate the script and start it first.
+If the container does not exist, generate the SQL script, then create the container and test in one
+fail-fast subshell:
+
+```bash
+(
+  set -e
+  source ./devops/start_docker_sql_server_with_new_db.sh CreateOrMigrateDatabase.sql
+  dotnet test
+)
+```
+
+- Never `source` the start script without `set -e`. `source` ignores the `-e` in its shebang, so after a failed
+  `docker run` it changes whatever container is named `sql-server`.
 - The tests delete all data in the database that `ConnectionString` names. Never point it at a database
   that holds data to keep. An environment variable overrides user secrets, which override
   `Domain.Tests/testsettings.json`.
-- The start script creates a container named `sql-server` on port 1433. It fails if that name or port is in use.
+- The start script creates a container named `sql-server` on port 1433. If that name or port is in use, stop and
+  ask. Do not remove a container that you did not create.
 - Use `dotnet-ef` 9.x, the major version of the target framework. Version 10 fails here with a missing
   `System.Runtime` error.
 - `CreateOrMigrateDatabase.sql` is generated. Do not edit or commit it.
