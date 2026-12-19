@@ -2,6 +2,7 @@ using AK.DbSample.Database;
 using AK.DbSample.Database.Configuration;
 using AK.DbSample.Database.Entities;
 
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +11,6 @@ using Respawn;
 using Respawn.Graph;
 
 using Xunit;
-using Xunit.Abstractions;
 
 #pragma warning disable CS8618
 
@@ -69,7 +69,7 @@ public abstract class TestDbBase(ITestOutputHelper _output) : TestBase, IAsyncLi
 	/// <summary>
 	///		Called immediately by xUnit after the test class has been created, before it is used.
 	/// </summary>
-	public async Task InitializeAsync()
+	public async ValueTask InitializeAsync()
 	{
 		// Ensures that the database exists and create if not
 		await DataContext.Database.EnsureCreatedAsync();
@@ -79,10 +79,14 @@ public abstract class TestDbBase(ITestOutputHelper _output) : TestBase, IAsyncLi
 	}
 
 	/// <summary>
-	///		Called when an object is no longer needed. Called just before <see cref="IDisposable.Dispose"/>
-	///		if the class also implements that.
+	///		Called when an object is no longer needed.
+	///		xUnit v3 calls it instead of <see cref="IDisposable.Dispose"/>, so it has to dispose the resources.
 	/// </summary>
-	public Task DisposeAsync() => Task.CompletedTask;
+	public ValueTask DisposeAsync()
+	{
+		Dispose();
+		return ValueTask.CompletedTask;
+	}
 
 	/// <summary>
 	///		Wipe out all data in the database
@@ -95,8 +99,11 @@ public abstract class TestDbBase(ITestOutputHelper _output) : TestBase, IAsyncLi
 			var connectionString = DataContext.Database.GetConnectionString();
 			ArgumentNullException.ThrowIfNull(connectionString);
 			
-			respawn = await Respawner.CreateAsync(connectionString, new RespawnerOptions { TablesToIgnore = _tablesToIgnore });
-			await respawn.ResetAsync(connectionString);
+			await using var connection = new SqlConnection(connectionString);
+			await connection.OpenAsync();
+
+			respawn = await Respawner.CreateAsync(connection, new RespawnerOptions { TablesToIgnore = _tablesToIgnore });
+			await respawn.ResetAsync(connection);
 		}
 		catch (ArgumentNullException ergExc)
 		{

@@ -25,17 +25,17 @@ See "[Pain & Gain of automated tests against SQL (MS SQL or PostgreSQL)](https:/
 ### Technologies
 
  - Main project: 
-   - [.NET 9](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-9/overview);
-   - [Entity Framework Core 9](https://docs.microsoft.com/en-us/ef/core/) and [dotnet-ef](https://docs.microsoft.com/en-us/ef/core/cli/dotnet) CLI.
+   - [.NET 11](https://learn.microsoft.com/en-us/dotnet/core/whats-new/dotnet-11/overview);
+   - [Entity Framework Core 11](https://docs.microsoft.com/en-us/ef/core/) and [dotnet-ef](https://docs.microsoft.com/en-us/ef/core/cli/dotnet) CLI.
  - Test project:
-   - [xUnit](https://xunit.net/) + [Respawn](https://github.com/jbogard/Respawn);
+   - [xUnit v3](https://xunit.net/) + [Respawn](https://github.com/jbogard/Respawn);
    - [Docker](https://www.docker.com/) + [SQL Server image](https://hub.docker.com/_/microsoft-mssql-server).
 
 ## Getting Started (locally)
 
 Firstly, check out this Git repo and install dependencies:
- - [.NET SDK](https://dotnet.microsoft.com/download) v9.x;
- - [dotnet-ef](https://docs.microsoft.com/en-us/ef/core/cli/dotnet) CLI v9.x (`dotnet tool install --global dotnet-ef --version '9.*'`);
+ - [.NET SDK](https://dotnet.microsoft.com/download) v11.x;
+ - [dotnet-ef](https://docs.microsoft.com/en-us/ef/core/cli/dotnet) CLI v11.x (`dotnet tool install --global dotnet-ef --version '11.*'`);
  - [Docker](https://www.docker.com/).
 
 ### Prepare SQL Server database

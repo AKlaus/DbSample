@@ -2,7 +2,6 @@ using AK.DbSample.Domain.Services.Invoice;
 using AK.DbSample.Domain.Services.Invoice.DTOs;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace AK.DbSample.Domain.Tests.Services.Invoice;
 
