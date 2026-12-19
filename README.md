@@ -60,13 +60,13 @@ Here you go. The SQL Server with an empty database is available.
 
 ### Run tests
 
-**The tests delete all data in the target database.** The connection string comes from [testsettings.json](./Domain.Tests/testsettings.json), unless an environment variable named `ConnectionString` overrides it. Make sure that neither points at a database with data you want to keep.
+**The tests delete all data in the target database.** The connection string comes from [testsettings.json](./Domain.Tests/testsettings.json), unless an environment variable named `ConnectionString` (case-insensitive) overrides it. Make sure that neither points at a database with data you want to keep.
 
 Open the solution and run the tests from `Domain.Tests` project in your favourite IDE or via a command like
 ```bash
-env -u ConnectionString dotnet test --verbosity normal
+! env | grep -io '^ConnectionString=' && dotnet test --verbosity normal
 ```
-Here `env -u` ignores a `ConnectionString` variable that your shell may hold for another database.
+The command refuses to run and prints the variable's name if your shell holds a `ConnectionString` variable (in any letter case), as it may point at another database. Unset it and retry.
 
 ### Run Web API (Swagger)
 
