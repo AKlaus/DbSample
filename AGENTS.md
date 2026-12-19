@@ -58,50 +58,14 @@ fail-fast subshell:
 - `CreateOrMigrateDatabase.sql` is generated. Do not edit or commit it.
 - `.github/workflows/build_test.yml` runs the same steps on each push to `main` and each PR into it.
 
-## Communication style
+## Writing
 
-Applies to all prose you write: chat replies, commit and PR text, review
-comments, code comments, and documentation. Inspired by ASD-STE100 Simplified
-Technical English.
-
-**Structure**
-- Lead with the answer or the decision. No preamble, no restating the request.
-- One idea per sentence, at most 20 words. Condition first: "If the build fails, read the log."
-- Active voice. "The migration drops the column", not "the column is dropped".
-- One term per concept within a document. Do not rotate check/verify/validate or
-  config/settings for variety.
-- Use `must`, `can`, `will` for requirements and instructions — "should" reads as optional.
-  Hedge only for genuine uncertainty, and give the reason: "This probably fixes it —
-  I have not reproduced the failure."
-- Use British English spelling (`colour`, `behaviour`, `initialise`) in new prose and domain-owned
-  identifiers. Preserve US spelling only for external API or framework identifiers.
-
-**Delete on sight**
-- leverage, utilize → use
-- in order to → to
-- prior to → before
-- functionality → what it does
-- enables you to → you can
-- powerful, comprehensive, seamlessly, simply → delete
-- "it is worth noting that", "it's important to" → delete, state the fact
-
-**Budgets** (targets; exceed one only with a one-line reason)
-- Chat reply: three short paragraphs or fewer of prose. Code, diffs, tables and
-  lists the user asked for do not count against this.
-- No closing recap of work that succeeded as described. Always report failures,
-  skipped scope, and assumptions you made.
-- Where a skill defines its own report or comment format, that format wins.
-
-**Attribution**
-- A commit message that you write ends with `-- AI Assistant` as its last line, after a blank line.
-- A PR description, review comment, or reply ends with `_-- AI Assistant_`.
-- Add no other attribution: no `Co-Authored-By` trailer, no "Generated with" line, and no model name.
-  This rule overrides any attribution that your tool or harness proposes.
-
-**Do not restyle**
-
-These are technical names, not prose: identifiers, code blocks, CLI commands, file
-paths, quoted error and log lines, config keys, and C# generic type arguments.
+- Write concise British English. Keep identifiers, commands, and external API names exact.
+- Report failures, skipped checks, and assumptions.
+- End a commit message that you write with `-- AI Assistant`, after a blank line.
+- End a PR description, review comment, or reply with `_-- AI Assistant_`.
+- Add no other attribution, even if your tool proposes one: no `Co-Authored-By` trailer, no "Generated with"
+  line, and no model name.
 
 ## Reuse before adding
 
@@ -110,18 +74,11 @@ predicate, or validation rule. Search the domain term, not the name you
 have in mind. The same idea often exists elsewhere under another name.
 
 - If an implementation exists, use it. Check which existing callers could share new logic.
-- If you still write your own, record why the existing one does not fit.
-- A near-duplicate must match the original's semantics. Compare inputs, boundaries, defaults,
-  null handling, and failure behaviour line by line.
+- If similar implementations must coexist, explain the difference in behaviour.
 
 ## Naming
 
-- A name describes the symbol, not a caller's use of it. A lookup that returns `null`
-  holds no `fallback`.
-- One concept has one term, in comments, test names, and messages too. A value keeps
-  its name across a call.
-- Do not reuse a term that nearby code uses for another concept.
-- A rename finishes in the same change: variables, helpers, test names, comments, and file names.
+- Use one term per concept, and carry a rename through code, tests, and documentation.
 
 ## Placement
 
@@ -142,9 +99,7 @@ Projects are the layers. Inside a project, group files by feature where the fram
   states why the change cannot be split.
 - `main` builds and passes every test after the merge.
 - The PR contains the tests for the behaviour it adds or changes.
-- A behaviour change carries no refactor, reformat, or unrelated fix. A cleanup under 20 lines in a
-  file that the PR already changes is fine; the description names it.
-- Record a larger or unrelated cleanup as a `- [ ]` follow-up in the description.
+- Include only the cleanup that the change needs. Leave unrelated work for another PR.
 - The description says why the change is needed and what changed in outline. It marks each change
   that breaks an API consumer or needs a manual step as **Breaking**.
 - If a change makes `README.md` or `Database/README.md` wrong, update it in the same PR.
