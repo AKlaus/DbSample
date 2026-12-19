@@ -32,6 +32,30 @@ function resolve(base, relative,   parts, n, kept, m, i, out) {
   return out
 }
 
+# Removes XML comments, which can span lines, and keeps the markup on either side of them.
+{
+  line = $0
+  active = ""
+  while (line != "") {
+    if (in_comment) {
+      end = index(line, "-->")
+      if (!end) break
+      line = substr(line, end + 3)
+      in_comment = 0
+    } else {
+      start = index(line, "<!--")
+      if (!start) {
+        active = active line
+        break
+      }
+      active = active substr(line, 1, start - 1)
+      line = substr(line, start + 4)
+      in_comment = 1
+    }
+  }
+  $0 = active
+}
+
 kind == "version" && /<PackageVersion[ \t]/ {
   name = attribute($0, "Include")
   if (name == "") name = attribute($0, "Update")

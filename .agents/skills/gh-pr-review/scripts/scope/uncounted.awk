@@ -20,7 +20,13 @@ BEGIN {
         "static readonly const let var void async await sealed abstract virtual override new " \
         "int uint long ulong short ushort byte sbyte float double decimal bool boolean string " \
         "char object number bigint any unknown never and or not is as in if else while for " \
-        "return break continue throw", words, " ")
+        "return break continue throw " \
+        "class struct record interface enum delegate event namespace using global file " \
+        "partial required extern volatile unsafe fixed checked unchecked dynamic nint nuint " \
+        "ref out params this base typeof sizeof nameof default operator implicit explicit " \
+        "switch case when with do foreach goto yield try catch finally lock " \
+        "get set init add remove where from select join into on equals by group " \
+        "orderby ascending descending", words, " ")
   for (i in words) keyword[words[i]] = 1
 }
 

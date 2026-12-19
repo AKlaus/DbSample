@@ -1624,7 +1624,8 @@ test_complete_picks_up_a_pending_merge_request() {
   }
 
   # THEN the pending request is polled to its merged result rather than reported as a failure
-  jq -e '.merged and .commit == "m1"' <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:\|^Waiting for merge request')" >/dev/null &&
+  # AND the report names no subject, because the title can have changed since the request was queued
+  jq -e '.merged and .commit == "m1" and (has("subject") | not)' <<<"$(printf '%s\n' "$output" | grep -v '^WARNING:\|^Waiting for merge request')" >/dev/null &&
     assert_contains "$output" 'Waiting for merge request u1'
 }
 

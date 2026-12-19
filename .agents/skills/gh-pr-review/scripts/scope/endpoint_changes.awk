@@ -10,7 +10,7 @@
 #
 # Endpoints compare by service, verb, and route across all touched classes, so an action that
 # moves to another file of a partial class, or to a renamed controller, is not a change
-# unless its content differs: a moved action has no changed lines of its own to compare. The
+# unless its content differs. The
 # service is part of the key, because two services can serve one route.
 #
 # Output, one tab-separated row per endpoint that differs: change, service, endpoint
@@ -56,7 +56,13 @@ FILENAME == ARGV[2] {
     print "Policy changed\t" key "\t" base_policy[key] " -> " $4
     next
   }
-  if (key in base_changed || (base_file[key] != $7 && base_content[key] != $8)) {
+  # Changed lines say nothing about an action that moved to another file: a whole move inserts every
+  # line of it there. Its content decides.
+  if (base_file[key] != $7) {
+    if (base_content[key] != $8) print "Changed\t" key "\t" $4
+    next
+  }
+  if (key in base_changed) {
     print "Changed\t" key "\t" $4
     next
   }

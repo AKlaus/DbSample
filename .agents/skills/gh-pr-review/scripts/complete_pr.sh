@@ -308,7 +308,10 @@ for outcome in "remote branch: ${REMOTE_BRANCH}" "local branch: ${LOCAL_BRANCH}"
   esac
 done
 
-jq -n --argjson id "$PR" --arg commit "$MERGE_SHA" --arg subject "$SUBJECT" --arg url "$URL" \
+# An adopted request can carry the title that the pull request had when another client queued it, and
+# GitHub's responses do not name the subject, so the report leaves it out.
+jq -n --argjson id "$PR" --argjson adopted "$ADOPTED" --arg commit "$MERGE_SHA" --arg subject "$SUBJECT" --arg url "$URL" \
   --arg remote "$REMOTE_BRANCH" --arg local "$LOCAL_BRANCH" --arg target "$TARGET_BRANCH" \
   '{id: $id, merged: true, method: "squash", commit: $commit, subject: $subject, url: $url,
-    remoteBranch: $remote, localBranch: $local, targetBranch: $target}'
+    remoteBranch: $remote, localBranch: $local, targetBranch: $target}
+    | if $adopted then del(.subject) else . end'

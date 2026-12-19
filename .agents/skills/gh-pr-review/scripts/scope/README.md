@@ -64,8 +64,8 @@ A moved file counts by its edits only, as the GitHub diff shows it.
   - The two lines differ only in identifiers. Whitespace does not matter. A changed number,
     operator, or argument list counts. So does a name that changes only in its digits, such as
     `net8.0` to `net9.0` or `api/v1` to `api/v2`.
-  - No replaced identifier is a keyword, a modifier, a literal such as `true` or `null`, or a
-    built-in type, in any case. A swap of `public` to `private`, `int` to `long`, or SQL `AND` to
+  - No replaced identifier is a keyword, a modifier, a literal such as `true` or `null`, a type
+    keyword such as `class`, or a built-in type, in any case. A swap of `public` to `private`, `int` to `long`, or SQL `AND` to
     `OR` counts.
   - No replaced identifier remains in the code of the new file. A `[Fact]` that became
     `[Theory]` counts while other tests in the file keep `[Fact]`.

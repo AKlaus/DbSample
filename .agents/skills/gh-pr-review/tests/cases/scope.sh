@@ -427,6 +427,67 @@ test_scope_reads_partial_controller_files() {
     assert_contains "$output" '| `svc` | Changed | `POST api/widgets` | RequireUser |'
 }
 
+# An action that moves into a partial file that already exists inserts lines there, which is no change
+# to the action. One that moves with an edit is.
+test_scope_compares_a_move_into_an_existing_file() {
+  local temp_root output
+  temp_root=$(mktemp -d)
+  trap "rm -rf '$temp_root'" EXIT
+  scope_init_repo "$temp_root"
+
+  scope_partial_file() { # main|command, then the bodies of its actions
+    if [[ "$1" == main ]]; then
+      printf '%s\n' '[Route("api/widgets")]' 'public partial class WidgetController : ControllerBase' '{' \
+        '	[HttpGet]' '	public int List() => 1;'
+    else
+      printf '%s\n' 'public partial class WidgetController' '{' '	[HttpDelete]' '	public int Delete() => 3;'
+    fi
+    [[ -z "${2:-}" ]] || printf '%s\n' '' '	[HttpPost]' "	public int Create() => $2;"
+    printf '}\n'
+  }
+  mkdir -p svc/Api/Controllers
+  scope_partial_file main 2 >svc/Api/Controllers/WidgetController.cs
+  scope_partial_file command >svc/Api/Controllers/WidgetController.Command.cs
+  scope_commit base
+  scope_partial_file main >svc/Api/Controllers/WidgetController.cs
+  scope_partial_file command 2 >svc/Api/Controllers/WidgetController.Command.cs
+  scope_commit moved
+  scope_partial_file command 4 >svc/Api/Controllers/WidgetController.Command.cs
+  scope_commit edited
+
+  output=$(scope_run base moved 2>&1) && assert_contains "$output" 'No tangible change' || return 1
+  output=$(scope_run base edited 2>&1) &&
+    assert_contains "$output" '| API endpoints |  | 1 |  |' &&
+    assert_contains "$output" '| `svc` | Changed | `POST api/widgets` | none |'
+}
+
+# A reference inside an XML comment is not active. Markup on either side of a comment is.
+test_scope_ignores_commented_references() {
+  local temp_root output
+  temp_root=$(mktemp -d)
+  trap "rm -rf '$temp_root'" EXIT
+  scope_init_repo "$temp_root"
+
+  mkdir -p Api
+  printf '%s\n' '<Project>' '  <PackageReference Include="OneLine" Version="1.0.0" />' \
+    '  <PackageReference Include="ManyLines" Version="1.0.0" />' \
+    '  <PackageReference Include="Kept" Version="1.0.0" />' \
+    '  <ProjectReference Include="..\Domain\Domain.csproj" />' '</Project>' >Api/Api.csproj
+  scope_commit base
+  printf '%s\n' '<Project>' '  <!-- <PackageReference Include="OneLine" Version="1.0.0" /> -->' '  <!--' \
+    '  <PackageReference Include="ManyLines" Version="1.0.0" />' \
+    '  <ProjectReference Include="..\Domain\Domain.csproj" />' \
+    '  --> <PackageReference Include="Kept" Version="1.0.0" /> <!-- note -->' '</Project>' >Api/Api.csproj
+  scope_commit head
+
+  output=$(scope_run base head 2>&1) || return 1
+  assert_contains "$output" '| Package dependencies |  |  | 2 |' &&
+    assert_contains "$output" '| Project references |  |  | 1 |' &&
+    assert_contains "$output" 'removed `OneLine`' &&
+    assert_contains "$output" 'removed `ManyLines`' &&
+    assert_not_contains "$output" '`Kept`'
+}
+
 # Arguments: the head's Create message, the head's with-delete or without-delete, the endpoint that
 # must read as its change, and an endpoint that must not appear. The base passes "created" and has
 # Delete.
@@ -643,6 +704,8 @@ run_test 'scope budget: a replacement made only once counts' test_scope_budget_e
   'svc/Domain/Widget.cs|251|line %d uses p%d|line %d uses q'
 run_test 'scope budget: a keyword swap counts' test_scope_budget_edit 'Budget: over the 500-line' \
   'svc/Domain/Widget.cs|251|line %d is true|line %d is false'
+run_test 'scope budget: a class-to-struct change counts' test_scope_budget_edit 'Budget: over the 500-line' \
+  'Domain/Models.cs|251|public class Model%d { }|public struct Model%d { }'
 run_test 'scope budget: an upper-case keyword swap counts' test_scope_budget_edit 'Budget: over the 500-line' \
   'db/Migrations/SQL/20261021000000_Widget.sql|251|SELECT %d WHERE a AND b;|SELECT %d WHERE a OR b;'
 run_test 'scope budget: a version change inside a name counts' test_scope_budget_edit 'Budget: over the 500-line' \
@@ -669,6 +732,8 @@ run_test 'scope: a wrapped expression body belongs to its action' test_scope_bou
 run_test 'scope: moving a middle action to a partial file is no change' test_scope_takes_out_an_action post moves 'No tangible change'
 run_test 'scope: removing the final action marks no other action' test_scope_takes_out_an_action delete removed '| Removed | `DELETE api/widgets/{id:long}` | none |'
 run_test 'scope: moving the final action to a partial file is no change' test_scope_takes_out_an_action delete moves 'No tangible change'
+run_test 'scope compares a move into an existing partial file' test_scope_compares_a_move_into_an_existing_file
+run_test 'scope ignores commented references' test_scope_ignores_commented_references
 run_test 'scope keys endpoints by service' test_scope_keys_endpoints_by_service
 run_test 'scope lists contracts, migrations, and workflows' test_scope_lists_contracts_migrations_and_workflows
 run_test 'scope lists central package versions and cuts long lists' test_scope_lists_central_versions_and_cuts_long_lists
