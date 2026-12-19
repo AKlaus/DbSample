@@ -3,12 +3,12 @@ name: gh-pr-review
 description: >-
   Work with GitHub pull requests of the repository through a GitHub token.
   Covers pull requests: create, list, review, diff, comment, reply, submit a review
-  (approve or request changes), retitle, redescribe, change the target branch, manage
-  stacks of PRs, publish a draft, resolve threads, address the review comments on
+  (approve or request changes), retitle, redescribe, change the target branch,
+  publish a draft, resolve threads, address the review comments on
   your own PR, complete (squash-merge) a PR, and size a change against the PR budget and
   summarise its tangible changes. Trigger on requests
   naming a PR, pull request, repo, diff, review, review comments, PR size, a target
-  branch, a stack, or completing or merging a PR.
+  branch, or completing or merging a PR.
 ---
 
 # GitHub Pull Request Skill
@@ -39,13 +39,16 @@ The skill does not cover GitHub issues. Read an issue that a PR references with 
 If it reports that a configuration file or the token is missing, tell the user to follow
 `references/setup.md`.
 
+Before the first action that changes a PR, check the target: `GITHUB_REPOSITORY` in `PROJECT_CFG.md` must
+name the repository of `git remote get-url origin`. If they differ, stop and ask.
+
 ---
 
 ## Step 2 — Choose an Action
 
 **Default to a full review.** A PR URL or number alone (`#10` or `10`) is a review request.
-Follow `references/review.md` and post findings on GitHub without asking for confirmation.
-For a dry run, private review or “do not post” request, report findings only in chat.
+Follow `references/review.md` and report the findings in chat. Post them on GitHub only when the user
+asks for it, such as “review and post comments”.
 Submit a formal `vote` only when explicitly requested.
 
 If the user requests another action, do that instead. To address open comments on the developer's
@@ -80,9 +83,6 @@ If none or several match, ask only which PR to review.
 | Update description        | `bash .agents/skills/gh-pr-review/scripts/run.sh describe <pr> "New description"`                         |
 | Update title              | `bash .agents/skills/gh-pr-review/scripts/run.sh title <pr> "New title"`                                  |
 | Change the target branch  | `bash .agents/skills/gh-pr-review/scripts/run.sh retarget <pr> <branch>`                                  |
-| List or show stacks       | `bash .agents/skills/gh-pr-review/scripts/run.sh stack list` / `stack show <pr>`                           |
-| Form or grow a stack      | `bash .agents/skills/gh-pr-review/scripts/run.sh stack create <pr> <pr> [...]` / `stack add <stack> <pr> [...]` |
-| Unstack the unmerged PRs  | `bash .agents/skills/gh-pr-review/scripts/run.sh stack unstack <stack>`                                   |
 | Publish a draft           | `bash .agents/skills/gh-pr-review/scripts/run.sh publish <pr>`                                            |
 | Complete (squash-merge)   | `bash .agents/skills/gh-pr-review/scripts/run.sh complete <pr>`                                           |
 | Resolve                   | `bash .agents/skills/gh-pr-review/scripts/run.sh resolve <thread_id or general_comment_id>`               |
@@ -153,8 +153,8 @@ prints the budget result on stderr. It reads the local clone only, so it needs n
 defaults to `origin/main` and `head` to `HEAD`. Before `create` or `describe`, run it and read
 `references/scope.md`; its output goes into the description.
 
-`retarget`, `stack`, and `complete` change a PR's target branch, change its stack, or merge it.
-Before you run one of them, read `references/stack-and-complete.md`. Run `complete` only when the
+`retarget` changes a PR's target branch, and `complete` merges the PR. Before you run one of them, read
+`references/retarget-and-complete.md`. Run `complete` only when the
 developer asks to complete or merge the PR.
 
 Before writing a PR title or description, review comment, reply, or review report, read
@@ -172,9 +172,8 @@ When changing files under `scripts/`, follow `tests/README.md`.
 
 - `references/setup.md` — How to create a GitHub token, set up config files, configure `.gitignore`
 - `references/api.md` — GitHub REST and GraphQL reference for maintainers of `scripts/`; agents call `run.sh` instead
-- `references/stack-and-complete.md` — `retarget`, `stack`, and `complete`: preconditions, GitHub behaviour, and cleanup
+- `references/retarget-and-complete.md` — `retarget` and `complete`: preconditions, GitHub behaviour, and cleanup
 - `references/review.md` — Review analysis, comment, and report workflow
 - `references/address-comments.md` — Address the review comments on your own PR: judge, fix, review, push, reply and resolve, and check the description
-- `references/review-worksheet.md` — Scratch template that each review pass fills, step by step
 - `references/writing.md` — PR titles, descriptions, comments, replies, reports, and references
 - `references/scope.md` — PR size budget, exemptions, how to split, and how to use `scope` in a description or a review

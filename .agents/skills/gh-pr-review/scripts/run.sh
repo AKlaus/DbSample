@@ -16,11 +16,6 @@
 #   bash scripts/run.sh describe <pr> <description>                       # overwrite the PR description
 #   bash scripts/run.sh title <pr> <title>                                # overwrite the PR title
 #   bash scripts/run.sh retarget <pr> <target>                           # change the PR's target branch (short name or refs/heads/ ref)
-#   bash scripts/run.sh stack list                                       # list the repository's PR stacks
-#   bash scripts/run.sh stack show <pr>                                  # the stack that holds a PR
-#   bash scripts/run.sh stack create <pr> <pr> [<pr> ...]                # form a stack, bottom first; each PR must target the one below
-#   bash scripts/run.sh stack add <stack> <pr> [<pr> ...]                # append PRs above a stack's top
-#   bash scripts/run.sh stack unstack <stack>                            # remove the unmerged PRs from a stack
 #   bash scripts/run.sh publish <pr>                                      # take a PR out of draft
 #   bash scripts/run.sh complete <pr>                                     # squash-merge a PR; the commit message is its description
 #   bash scripts/run.sh resolve <id>                                      # resolve a review thread (PRRT_…), or hide a general comment (IC_…) as resolved
@@ -66,10 +61,10 @@ load_private_config "$PROJECT_ROOT" github
 : "${GITHUB_TOKEN:?GITHUB_TOKEN is not set in PROJECT_CFG.Local.md — see references/setup.md}"
 : "${GITHUB_REPOSITORY:?GITHUB_REPOSITORY is not set in PROJECT_CFG.md}"
 
-ACTION="${1:?Usage: bash scripts/run.sh <list|create|review|scope|fetch|comment|reply|edit|delete|vote|describe|title|retarget|stack|publish|complete|resolve|unresolve> [args...]}"
+ACTION="${1:?Usage: bash scripts/run.sh <list|create|review|scope|fetch|comment|reply|edit|delete|vote|describe|title|retarget|publish|complete|resolve|unresolve> [args...]}"
 shift
 
-# create and stack are absent deliberately: each parses its own arguments and already rejects an
+# create is absent deliberately: it parses its own arguments and already rejects an
 # unexpected one, so a second body there is an error rather than a silent drop.
 case "$ACTION" in
   list | review | publish | complete | delete | resolve | unresolve) require_max_positionals "$ACTION" 1 $# ;;
@@ -126,9 +121,6 @@ case "$ACTION" in
   retarget)
     bash "${SCRIPT_DIR}/retarget_pr.sh" "${GH[@]}" "${1:?Missing PR}" "${2:?Missing TARGET_BRANCH}"
     ;;
-  stack)
-    bash "${SCRIPT_DIR}/stack_prs.sh" "${GH[@]}" "${1:?Missing subcommand: list | show | create | add | unstack}" "${@:2}"
-    ;;
   publish)
     bash "${SCRIPT_DIR}/publish_pr.sh" "${GH[@]}" "${1:?Missing PR}"
     ;;
@@ -139,7 +131,7 @@ case "$ACTION" in
     bash "${SCRIPT_DIR}/resolve_thread.sh" "${GH[@]}" "${1:?Missing ID (PRRT_… or IC_…)}" "$ACTION"
     ;;
   *)
-    echo "ERROR: Unknown action '${ACTION}'. Valid: list | create | review | scope | fetch | comment | reply | edit | delete | vote | describe | title | retarget | stack | publish | complete | resolve | unresolve" >&2
+    echo "ERROR: Unknown action '${ACTION}'. Valid: list | create | review | scope | fetch | comment | reply | edit | delete | vote | describe | title | retarget | publish | complete | resolve | unresolve" >&2
     exit 1
     ;;
 esac

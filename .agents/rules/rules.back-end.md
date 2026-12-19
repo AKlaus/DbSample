@@ -18,9 +18,7 @@ Applies to every project in this solution. `.editorconfig` sets the code style, 
 - **Single source of truth**: do not store a value that existing data gives. Derive it where it is used,
   as `ClientQueryService` derives the last invoice date.
 - **One rule, one place**: keep each business rule in one place in production code.
-- Resolve dependencies through constructors, or `[FromServices]` in controller actions. Do not use
-  `IServiceProvider` as a service locator. Composition roots and test code are exempt.
-- Within a class, order members as: public methods -> private helper methods -> private types.
+- Resolve dependencies through constructors, or `[FromServices]` in controller actions.
 
 ## Domain
 
@@ -61,9 +59,8 @@ Applies to every project in this solution. `.editorconfig` sets the code style, 
 
 ## XML documentation
 
-- Document what the name and the type do not say. The build suppresses `CS1591`, so a comment is optional.
-- The `<summary>` is a short, single statement. Put caveats in `<remarks>`.
-- Include `<param>` and `<returns>` only when they add value. A method documents all its parameters or none.
+- The build suppresses `CS1591`, so XML documentation is optional. Use it for constraints that the name and the
+  type do not show.
 
 ## Testing
 
@@ -76,8 +73,6 @@ Applies to every project in this solution. `.editorconfig` sets the code style, 
 - Seed data with the `Seed*` helpers of `TestDbBase`. Add a helper there for a new entity.
 - Read the database for assertions inside `ScopedDataContextExecAsync`. A new `DataContext` avoids results
   from the EF Core cache.
-- Mark the `GIVEN`, `WHEN`, and `THEN` sections of each test with comments.
-- Name a test as a sentence with underscores that ends in its outcome, such as
-  `Create_Client_With_Non_Unique_Name_Fails`. Name a class `<Feature><Scenario>Tests`, such as `ClientQueryTests`.
+- Follow `ClientQueryTests` for the structure and the names of tests.
 - Each test covers a branch, boundary, or contract that no other test covers. Cases that differ only in
   input and expected result are one `[Theory]`.

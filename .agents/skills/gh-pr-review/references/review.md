@@ -3,15 +3,9 @@
 Read this reference after running `review <pr>` and before analysing or posting findings. Read
 `writing.md` before writing a finding or the final review report.
 
-A request to review a PR runs every step below, in order, posting included, without further
-prompts. If the request asks for a dry run, make no change to the PR: put the drafts in the report
-instead of posting them, and do not reply, edit, resolve, or vote. Each request is one review pass;
-a repeat pass reviews a PR that already has your threads. If a step does not apply, the report
-says so.
-
-Before step 1, copy `review-worksheet.md` to a scratch file. If your tool keeps a task list, add one
-item per numbered step. Re-read a step's section of this file before you start it. A step is done
-only when its worksheet section is filled.
+A request to review a PR runs every step below, in order. Posting needs an explicit request. Each
+request is one review pass; a repeat pass reviews a PR that already has your threads. If a step does not
+apply, the report says so.
 
 ## 1. Gather context
 
@@ -93,7 +87,7 @@ wrong result today. A later change that the design makes easy to get wrong is en
 - **Layer**: a policy belongs in the project that already knows what the policy needs. Flag a
   layer that must learn another layer's facts, such as a Domain service that returns HTTP status codes.
 - **Alternative**: sketch at least one design that stores nothing new and touches fewer layers.
-  Compare the two in the worksheet. If the alternative is simpler, the finding gives it as the
+  Compare the two. If the alternative is simpler, the finding gives it as the
   remedy.
 
 Grade a copy of existing data, or one rule in two places, as `[Major]`.
@@ -109,7 +103,7 @@ commit is missing locally, `git fetch origin pull/<n>/head` first.
   either as one general comment. Its example is a split: one line per proposed PR, in merge order,
   built from the diff, its **Changes at a glance** rows, and the split order in `AGENTS.md`.
 - **Atomic**: flag a refactor, reformat, or unrelated fix mixed into a behaviour change, apart
-  from a small cleanup that **Pull requests** in `AGENTS.md` allows. Flag a
+  from cleanup that the change needs. Flag a
   behaviour change without its tests, and a slice that leaves `main` broken.
 - **Changes at a glance**: compare the description with the `scope` output and with the diff.
   Flag each missing or stale row. Also flag each tangible change that `scope` cannot see and the
@@ -138,13 +132,11 @@ the severity of its effect. Lead with the effect and name the existing symbol as
 
 ### Naming and placement
 
-List every new or changed type, member, parameter, variable, constant, record, file, folder,
-test, test title, and test helper in the diff. Check each one against **Naming** and
+Check the new and changed names and files in the diff against **Naming** and
 **Placement** in `AGENTS.md` and the file-layout rules in the back-end rules, and cite the rule in each
-finding. Run these checks for each symbol:
+finding. Look for:
 
-- **Purpose**: state in the worksheet what the symbol holds or does. If the name does not say
-  it, or names a caller's use instead, flag it.
+- **Purpose**: flag a name that does not say what the symbol holds or does.
 - **Across calls**: trace each new parameter and argument to its other end. Flag one value
   under two names.
 - **Term**: search each term of the name in the same file, page, and module. Flag a term used
@@ -155,19 +147,14 @@ finding. Run these checks for each symbol:
   symbol, list the features that call it and name the one that owns its concept. Flag shared code
   outside the feature that owns its concept, or above the nearest folder that holds all its
   callers. The namespace matches the folder. A test file mirrors its source folder.
-  DTOs and member order follow the back-end rules.
+  DTOs follow the back-end rules.
 - **Older faults**: flag a wrong name or folder in a file the PR edits even when the fault is
-  older. Ask for the fix in this PR when it fits the small-cleanup rule of **Pull
-  requests** in `AGENTS.md`. Otherwise ask for a follow-up item, not a follow-up PR.
+  older. Ask for the fix in this PR only when the change needs it.
 - **Parallel pattern**: parallel implementations of one feature follow one pattern. When several
   services repeat a change, flag the copy that differs.
 - **Thin wrapper**: a thin wrapper needs a reason: a named rule, several callers, or test seeding.
   Flag a method, type, or conversion that only forwards, repeats another body, or that its caller
   undoes.
-
-The step is done only when the worksheet's **Naming inventory** has one row per symbol. An empty
-table, or one row per file, fails the step. A pass with no naming finding still reports how many
-symbols it checked.
 
 ### Comments and documentation
 
@@ -224,21 +211,23 @@ says why), or correctly untested (production cannot reach it).
   covers it.
 - The same feature in parallel suites has the same cases.
 - Assertions check the specific status, not only failure.
-- Test names, BDD comments, and mocks follow the back-end rules.
+- Test structure and mocks follow the back-end rules.
 - Flag test setup and parameters that the code under test no longer uses.
 
 ## 4. Post findings
 
-Post high-value, evidence-based findings inline by default. Include correctness, security, test,
+Post to GitHub only when the user asked for it. Otherwise, give the drafts in the report, and do not
+reply, edit, resolve, or vote.
+
+Keep to high-value, evidence-based findings. Include correctness, security, test,
 robustness, and meaningful maintainability defects. Skip praise, summaries, style preferences, and
 low-confidence guesses.
 
-Post a finding that you make while answering a follow-up question about the PR in the same way.
 Leave out a finding that the PR description already accepts, such as one under "Not in scope", and
 say so in the report.
 
 Draft every new thread, reply, and edit of the pass first. Post nothing until every draft meets the
-checks under **Check the drafts before posting** and its worksheet row records each result.
+checks under **Check the drafts before posting**.
 
 - Prefer a thread, because a thread can be answered and resolved in place. Place the comment on
   the most specific changed line. If the line lies outside the diff, see **Findings outside the
@@ -313,5 +302,4 @@ After posting, read every new or edited comment back and confirm that it matches
 
 ## 5. Present the review
 
-Before you write the report, confirm that every worksheet section is filled or says why it is
-empty. Write the report from the worksheet, as `writing.md` describes under "Review reports".
+Write the report as `writing.md` describes under "Review reports".

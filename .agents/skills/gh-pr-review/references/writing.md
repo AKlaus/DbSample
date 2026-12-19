@@ -116,9 +116,8 @@ Report, in this order:
    that `scope` prints on stderr, and the tangible changes from its output.
 2. Whether the PR meets the issue requirements in scope, as defined in step 1 of `review.md`.
 3. The result of each `review.md` step: the description claims, the thread audit,
-   the design and data model verdict, posted comments (or the drafts, on a dry run),
-   build warnings, the naming inventory (how many symbols you checked, and each one you flagged),
-   documentation, and the coverage table. Include what is clean.
+   the design and data model verdict, the findings (drafts, or
+   posted comments), build warnings, naming, documentation, and the test coverage. Include what is clean.
 4. What you could not verify.
 5. Recommendation and review event. Request changes while a `[Major]` or more severe thread is
    open. Comment while a `[Question]` is open. Otherwise approve. Submit the review with `vote`

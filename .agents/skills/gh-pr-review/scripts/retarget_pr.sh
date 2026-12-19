@@ -18,8 +18,7 @@ gh_require_pr_number "$PR"
 gh_init "$TOKEN" "$REPOSITORY"
 
 BODY=$(jq -n --arg base "$(gh_ref_to_branch "$TARGET")" '{base: $base}')
-# 422: the branch does not exist, is the head branch itself, the PR is closed, or the PR is in a stack
-# (run `stack unstack` first). fail_with_body prints the reason.
+# 422: the branch does not exist, is the head branch itself, the PR is closed, or the PR is in a stack. fail_with_body prints the reason.
 RESPONSE=$(gh_api PATCH "${REPO_URL}/pulls/${PR}" "$BODY") \
   || fail_with_body "$RESPONSE" "pull request ${PR} was not retargeted."
 require_json_field "$RESPONSE" '.number' "pull request ${PR} was not retargeted."

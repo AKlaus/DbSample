@@ -10,7 +10,7 @@ Use a fine-grained personal access token.
 4. **Repository access**: **Only select repositories** → `DbSample`
 5. **Repository permissions**:
     - **Pull requests → Read and write** (list, review, comment, reply, vote, create, retarget,
-      stack, publish, and resolve a general comment)
+      publish, and resolve a general comment)
     - **Contents → Read and write** (`fetch`, the merge base, the head commit, `resolve` and
       `unresolve` on a review thread, and `complete`). GitHub's `resolveReviewThread` and
       `unresolveReviewThread` need it although they change no content; without it they fail with

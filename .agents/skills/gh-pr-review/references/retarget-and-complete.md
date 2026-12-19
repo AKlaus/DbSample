@@ -1,27 +1,14 @@
-# Retarget, Stack, and Complete
+# Retarget and Complete
 
-`.github/workflows/build_test.yml` runs only for PRs that target `main`. A stacked PR that targets another
+`.github/workflows/build_test.yml` runs only for PRs that target `main`. A PR that targets another
 branch gets no CI run until it is retargeted, so build and test it locally.
 
-Read this before you run `retarget`, `stack`, or `complete`.
+Read this before you run `retarget` or `complete`.
 
 `retarget <pr> <branch>` changes the PR's target branch; `<branch>` is a short name or a
 `refs/heads/` ref. GitHub recomputes the diff against the new target and leaves the head branch
-alone, so rebase the head onto the new target first when the two targets have diverged. It is how
-a slice joins or leaves a chain of PRs (`references/scope.md`, "Split a change"): a PR that targets
-another PR's branch shows only its own changes. GitHub refuses `retarget` on a PR that is in a
-stack; `stack unstack` first, then retarget, then `stack create` again. `retarget` needs
+alone, so rebase the head onto the new target first when the two targets have diverged. `retarget` needs
 **Pull requests → Read and write**.
-
-`stack` reads and manages GitHub's stacks, its own objects over a chain of PRs. `stack show <pr>`
-prints the stack that holds a PR, bottom first; `stack list` prints every stack. `stack create`
-forms one from PR numbers given bottom first, and `stack add` appends PRs above a stack's top; both
-require each PR to target the head branch of the one below, so `retarget` first. `stack unstack`
-removes every unmerged PR; the PRs stay open with their targets unchanged. Merged and queued PRs
-stay behind in a closed stack, so a stack whose bottom has merged survives holding it alone, and
-GitHub dissolves a stack only when nothing remains. A chain that GitHub has not made a stack of
-gets no automatic retarget or replay when its bottom merges: rebase the next PR onto the squash
-commit and retarget it by hand.
 
 `complete` squash-merges the PR. It runs only when the developer asks to complete or merge the PR.
 The commit subject is the PR title with ` (#<n>)`, and the commit message is a copy of the PR

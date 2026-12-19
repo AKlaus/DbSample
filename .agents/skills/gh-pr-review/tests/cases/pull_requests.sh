@@ -1182,7 +1182,7 @@ test_complete_reports_each_remote_branch_outcome() {
     "moved|acme/widgets|kept: it moved after the merge"
     "refused|acme/widgets|kept: the deletion failed:"
     "fork|someone/widgets|kept: the branch is in another repository"
-    "stacked|acme/widgets|kept: open pull requests target it: #3687, #3700"
+    "stacked|acme/widgets|kept: open pull requests target it: #51, #52"
     "unlisted|acme/widgets|kept: the open pull requests could not be listed"
   )
   for row in "${rows[@]}"; do
@@ -1198,7 +1198,7 @@ test_complete_reports_each_remote_branch_outcome() {
           *'-X PUT'*'/repos/acme/widgets/pulls/42/merge-async') cat >/dev/null; complete_async_merged m1 ;;
           *'-X GET'*'/repos/acme/widgets/pulls?state=open&per_page=100&base=feature%2Fx')
             case "$COMPLETE_CASE" in
-              stacked) printf '%s' '[{"number":3687},{"number":3700}]' ;;
+              stacked) printf '%s' '[{"number":51},{"number":52}]' ;;
               unlisted) printf '%s' '{"message":"Server Error"}'; return 22 ;;
               *) printf '[]' ;;
             esac
@@ -1700,216 +1700,6 @@ test_retarget_reports_the_refusal() {
     assert_contains "$output" "Proposed base branch 'nope' was not found"
 }
 
-# stack_json <number> <pr...> — a stack response whose pull requests are the given numbers, bottom first
-stack_json() {
-  local number="$1"; shift
-  jq -n --argjson number "$number" --args '{
-    id: 9, number: $number, node_id: "PRS_1", url: "u", base: {ref: "develop"}, open: true,
-    pull_requests: [$ARGS.positional[] | tonumber | {number: ., state: "open", draft: false, merged_at: null, head: {ref: "h\(.)", sha: "s\(.)"}}]
-  }' "$@"
-}
-
-test_stack_show_prints_the_stack_holding_a_pull_request() {
-  # GIVEN a pull request in a stack of three
-  curl() {
-    case "$*" in
-      *'/repos/acme/widgets/stacks?pull_request=42&per_page=100')
-        [[ "$*" == *'X-GitHub-Api-Version: 2026-03-10'* ]] || return 92
-        printf '[%s]' "$(stack_json 7 41 42 43 | jq -c '.pull_requests[0].merged_at = "2026-01-01T00:00:00Z" | .pull_requests[0].state = "closed"')"
-        ;;
-      *) return 90 ;;
-    esac
-  }
-  export -f curl stack_json
-
-  # WHEN its stack is shown
-  local output
-  output=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets show 42 2>&1) || {
-    printf '%s\n' "$output" >&2
-    return 1
-  }
-
-  # THEN the stack is printed bottom first with each pull request's state, head branch and commit
-  jq -e '. == {stack: 7, base: "develop", open: true, pullRequests: [
-    {id: 41, status: "merged", isDraft: false, head: "h41", headCommit: "s41"},
-    {id: 42, status: "open", isDraft: false, head: "h42", headCommit: "s42"},
-    {id: 43, status: "open", isDraft: false, head: "h43", headCommit: "s43"}]}' <<<"$output" >/dev/null
-}
-
-test_stack_show_names_a_pull_request_outside_any_stack() {
-  # GIVEN a pull request that no stack holds
-  curl() {
-    case "$*" in
-      *'/stacks?pull_request=42&per_page=100') printf '[]' ;;
-      *) return 90 ;;
-    esac
-  }
-  export -f curl
-
-  # WHEN its stack is shown
-  local output status
-  output=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets show 42 2>&1)
-  status=$?
-
-  # THEN the run fails and says so
-  [[ $status -ne 0 ]] && assert_contains "$output" 'pull request 42 is not in a stack.'
-}
-
-test_stack_create_sends_the_pull_requests_bottom_first() {
-  # GIVEN three pull requests each targeting the one below
-  curl() {
-    local body
-    case "$*" in
-      *'-X POST'*'/repos/acme/widgets/stacks')
-        [[ "$*" == *'X-GitHub-Api-Version: 2026-03-10'* ]] || return 92
-        body=$(cat)
-        jq -e '. == {pull_requests: [41, 42, 43]}' <<<"$body" >/dev/null || return 91
-        stack_json 8 41 42 43
-        ;;
-      *) return 90 ;;
-    esac
-  }
-  export -f curl stack_json
-
-  # WHEN a stack is created from them
-  local output
-  output=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets create 41 42 43 2>&1) || {
-    printf '%s\n' "$output" >&2
-    return 1
-  }
-
-  # THEN the numbers go as integers in the given order and the new stack is printed
-  jq -e '.stack == 8 and ([.pullRequests[].id] == [41, 42, 43])' <<<"$output" >/dev/null || return 1
-
-  # AND a single pull request cannot form a stack
-  local refusal status
-  refusal=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets create 41 2>&1)
-  status=$?
-  [[ $status -ne 0 ]] && assert_contains "$refusal" 'create takes at least two pull request numbers'
-}
-
-test_stack_list_prints_every_stack() {
-  # GIVEN two stacks, the first with a merged bottom
-  curl() {
-    case "$*" in
-      *'/repos/acme/widgets/stacks?&per_page=100&page=1')
-        [[ "$*" == *'X-GitHub-Api-Version: 2026-03-10'* ]] || return 92
-        printf '[%s,%s]' \
-          "$(stack_json 7 41 42 | jq -c '.pull_requests[0].merged_at = "2026-01-01T00:00:00Z" | .pull_requests[0].state = "closed"')" \
-          "$(stack_json 8 51 52)"
-        ;;
-      *) return 90 ;;
-    esac
-  }
-  export -f curl stack_json
-
-  # WHEN the stacks are listed
-  local output
-  output=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets list 2>&1) || {
-    printf '%s\n' "$output" >&2
-    return 1
-  }
-
-  # THEN both stacks are printed in the shape show uses, with the merged pull request named as merged
-  jq -e 'length == 2 and .[0].stack == 7 and ([.[0].pullRequests[].status] == ["merged", "open"])
-    and ([.[1].pullRequests[].head] == ["h51", "h52"]) and ([.[1].pullRequests[].headCommit] == ["s51", "s52"])
-    and all(.[].pullRequests[]; has("isDraft"))' <<<"$output" >/dev/null
-}
-
-test_stack_show_fails_on_a_non_array_response() {
-  # GIVEN an API that answers show with a redirect page instead of an array
-  curl() {
-    case "$*" in
-      *'/stacks?pull_request=42&per_page=100') printf '{"message":"Moved Permanently"}' ;;
-      *) return 90 ;;
-    esac
-  }
-  export -f curl
-
-  # WHEN the stack is shown
-  local output status
-  output=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets show 42 2>&1)
-  status=$?
-
-  # THEN the run fails instead of printing a jq error and exiting 0
-  [[ $status -ne 0 ]] && assert_contains "$output" 'the stack of pull request 42 was not read.'
-}
-
-test_stack_rejects_bad_arguments_before_http() {
-  # GIVEN an API that must not be called
-  curl() { return 90; }
-  export -f curl
-
-  # WHEN a call carries a bad number or a stray argument
-  local bad_pr bad_stack stray
-  bad_pr=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets create 41 x 2>&1) && return 1
-  bad_stack=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets unstack x 2>&1) && return 1
-  stray=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets show 41 42 2>&1) && return 1
-
-  # THEN each fails with its own message
-  assert_contains "$bad_pr" "'x' is not a pull request number." &&
-    assert_contains "$bad_stack" "STACK must be a positive integer, got 'x'." &&
-    assert_contains "$stray" 'show takes one pull request number.'
-}
-
-test_stack_add_appends_above_the_top_and_reports_the_refusal() {
-  # GIVEN a stack and a pull request that targets its top, and one that does not
-  curl() {
-    local body
-    case "$*" in
-      *'-X POST'*'/repos/acme/widgets/stacks/8/add')
-        body=$(cat)
-        if jq -e '. == {pull_requests: [44]}' <<<"$body" >/dev/null; then
-          stack_json 8 41 42 43 44
-        else
-          printf '%s' '{"message":"Validation Failed","errors":[{"message":"Pull request 45 does not target the top of the stack"}]}'
-          return 22
-        fi
-        ;;
-      *) return 90 ;;
-    esac
-  }
-  export -f curl stack_json
-
-  # WHEN each is added
-  local output refusal status
-  output=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets add 8 44 2>&1) || {
-    printf '%s\n' "$output" >&2
-    return 1
-  }
-  refusal=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets add 8 45 2>&1)
-  status=$?
-
-  # THEN the first joins the top and the second fails with GitHub's reason
-  jq -e '[.pullRequests[].id] == [41, 42, 43, 44]' <<<"$output" >/dev/null &&
-    [[ $status -ne 0 ]] &&
-    assert_contains "$refusal" 'were not added to stack 8.' &&
-    assert_contains "$refusal" 'Pull request 45 does not target the top of the stack'
-}
-
-test_stack_unstack_reports_dissolution_or_the_remaining_stack() {
-  # GIVEN one stack that dissolves fully and one whose merged bottom stays
-  curl() {
-    case "$*" in
-      *'-X POST'*'/repos/acme/widgets/stacks/8/unstack') ;;
-      *'-X POST'*'/repos/acme/widgets/stacks/9/unstack')
-        stack_json 9 41 | jq -c '.open = false | .pull_requests[0].merged_at = "2026-01-01T00:00:00Z" | .pull_requests[0].state = "closed"' ;;
-      *) return 90 ;;
-    esac
-  }
-  export -f curl stack_json
-
-  # WHEN each is unstacked
-  local dissolved kept
-  dissolved=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets unstack 8 2>/dev/null) || return 1
-  kept=$(bash "${SCRIPT_DIR}/stack_prs.sh" fake-token acme/widgets unstack 9 2>&1) || return 1
-
-  # THEN the 204 is reported as dissolved and the 200 names what stayed and why
-  jq -e '. == {stack: 8, dissolved: true}' <<<"$dissolved" >/dev/null &&
-    assert_contains "$kept" 'stack 9 still holds #41 (merged); merged and queued pull requests are not unstacked.' &&
-    assert_contains "$kept" '"status": "merged"'
-}
-
 # pull_requests_run_fixture
 # Print the root of a skill fixture with run.sh, the shared config, and a private token. Every
 # worker the dispatch cases call is a stub that prints its arguments joined by |.
@@ -1919,13 +1709,13 @@ pull_requests_run_fixture() {
   cp "${SCRIPT_DIR}/run.sh" "${temp_root}/scripts/run.sh"
   printf 'GITHUB_REPOSITORY=acme/widgets\n' >"${temp_root}/PROJECT_CFG.md"
   printf 'GITHUB_TOKEN=fake-token\n' >"${temp_root}/PROJECT_CFG.Local.md"
-  for worker in fetch_file vote_pr resolve_thread list_prs complete_pr retarget_pr stack_prs; do
+  for worker in fetch_file vote_pr resolve_thread list_prs complete_pr retarget_pr; do
     printf '%s\n' '#!/usr/bin/env bash' 'IFS="|"; printf "%s\n" "$*"' >"${temp_root}/scripts/${worker}.sh"
   done
   printf '%s' "$temp_root"
 }
 
-test_run_dispatches_fetch_vote_resolve_complete_retarget_and_stack() {
+test_run_dispatches_fetch_vote_resolve_complete_and_retarget() {
   local temp_root
   temp_root=$(pull_requests_run_fixture)
   trap "rm -rf '${temp_root%/skill}'" EXIT
@@ -1951,11 +1741,7 @@ test_run_dispatches_fetch_vote_resolve_complete_retarget_and_stack() {
     # AND retarget forwards the pull request number and the target branch
     [[ "$(bash "${temp_root}/scripts/run.sh" retarget 42 feature/parent)" \
       == 'fake-token|acme/widgets|42|feature/parent' ]] &&
-    ! bash "${temp_root}/scripts/run.sh" retarget 42 2>/dev/null &&
-    # AND stack forwards the subcommand and every pull request number
-    [[ "$(bash "${temp_root}/scripts/run.sh" stack create 41 42 43 44 45 46 47 48 49 50 51 52 53)" \
-      == 'fake-token|acme/widgets|create|41|42|43|44|45|46|47|48|49|50|51|52|53' ]] &&
-    ! bash "${temp_root}/scripts/run.sh" stack 2>/dev/null
+    ! bash "${temp_root}/scripts/run.sh" retarget 42 2>/dev/null
 }
 
 test_run_ignores_an_exported_github_token() {
@@ -1964,7 +1750,7 @@ test_run_ignores_an_exported_github_token() {
   trap "rm -rf '${temp_root%/skill}'" EXIT
 
   # GIVEN a private config without GITHUB_TOKEN, and a token that another tool exported
-  printf 'ADO_PAT=fake-pat\n' >"${temp_root}/PROJECT_CFG.Local.md"
+  printf 'OTHER_KEY=fake\n' >"${temp_root}/PROJECT_CFG.Local.md"
 
   # WHEN a GitHub action runs
   output=$(GITHUB_TOKEN=exported-token bash "${temp_root}/scripts/run.sh" list 2>&1) && return 1
@@ -2031,13 +1817,5 @@ run_test 'complete refuses a pending request with another method' test_complete_
 run_test 'complete reports a top-level merge error' test_complete_reports_a_top_level_merge_error
 run_test 'retarget changes the base branch' test_retarget_changes_the_base_branch
 run_test 'retarget reports the refusal' test_retarget_reports_the_refusal
-run_test 'stack show prints the stack holding a pull request' test_stack_show_prints_the_stack_holding_a_pull_request
-run_test 'stack show names a pull request outside any stack' test_stack_show_names_a_pull_request_outside_any_stack
-run_test 'stack create sends the pull requests bottom first' test_stack_create_sends_the_pull_requests_bottom_first
-run_test 'stack list prints every stack' test_stack_list_prints_every_stack
-run_test 'stack show fails on a non-array response' test_stack_show_fails_on_a_non_array_response
-run_test 'stack rejects bad arguments before HTTP' test_stack_rejects_bad_arguments_before_http
-run_test 'stack add appends above the top and reports the refusal' test_stack_add_appends_above_the_top_and_reports_the_refusal
-run_test 'stack unstack reports dissolution or the remaining stack' test_stack_unstack_reports_dissolution_or_the_remaining_stack
-run_test 'run.sh dispatches fetch, vote, resolve, complete, retarget, and stack' test_run_dispatches_fetch_vote_resolve_complete_retarget_and_stack
+run_test 'run.sh dispatches fetch, vote, resolve, complete, and retarget' test_run_dispatches_fetch_vote_resolve_complete_and_retarget
 run_test 'run.sh ignores an exported GITHUB_TOKEN' test_run_ignores_an_exported_github_token

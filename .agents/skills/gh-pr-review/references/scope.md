@@ -24,18 +24,9 @@ A PR over the ceiling names one of these in its description. It contains nothing
 Follow the split order in `AGENTS.md`.
 
 - Each slice is a branch from `main`.
-- If slice B builds on slice A before A merges, branch B from A. Open B as a draft that targets
-  A's branch, then form the stack: `stack create <PR of A> <PR of B>`. Add a later slice with
-  `stack add <stack> <PR of C>`.
-- Complete A with `complete`, which merges the bottom of a stack alone; it refuses B while A is
-  open. GitHub's stack-aware merge then retargets B to `main` and replays B's commits onto the
-  squash commit by itself, with the same patches under new hashes, and `complete` deletes A's
-  branch once no open PR targets it. Fetch B's new head and check it with `git range-diff`
-  before you build on it. A PR that is not in the stack, such as one opened after the stack
-  formed, keeps its old base and needs a rebase by hand: onto its parent's new tip, with the
-  parent's old tip as the upstream, `git rebase --onto <parent new tip> <parent old tip> <C branch>`,
-  never onto `origin/main`, or its PR shows the parent's changes again. If GitHub leaves B
-  untouched, rebase it the same way onto the squash commit with A's merged head as the upstream.
+- If slice B builds on slice A, wait until A merges before you open B.
+- If B must be open earlier, open it as a draft that targets A's branch. It gets no CI run. After A
+  merges, rebase B onto `main` with A's old head as the upstream, and `retarget` B to `main`.
 
 ## Run `scope`
 
@@ -46,7 +37,7 @@ Follow the split order in `AGENTS.md`.
 git fetch origin
 bash .agents/skills/gh-pr-review/scripts/run.sh scope
 
-# Author of a stacked slice: the committed branch against the parent slice
+# Author of a slice that targets another branch
 bash .agents/skills/gh-pr-review/scripts/run.sh scope "<parent branch>"
 
 # Reviewer: the commits that `review` returns

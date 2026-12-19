@@ -50,8 +50,8 @@ numbers, callers, and statements such as "nothing reads it" or "production canno
 ## 2. Fix the problem
 
 - Fix the cause, not only the place the comment names. Search the repository for the same defect.
-- Keep the fix inside the PR's purpose. A small cleanup that **Pull requests** in
-  `AGENTS.md` allows counts as inside it. Record a larger defect that the PR did not add as a
+- Keep the fix inside the PR's purpose. Cleanup that the change needs counts as
+  inside it. Record a larger defect that the PR did not add as a
   follow-up item; do not open a PR for it.
 - Change the tests with the code: rename a test whose name states the old behaviour, and seed
   data that production can send.

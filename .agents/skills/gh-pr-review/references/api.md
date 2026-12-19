@@ -107,20 +107,8 @@ PATCH /pulls/{number}
 ```
 Body: `{ "base": "<branch>" }`. The script strips a `refs/heads/` prefix. GitHub answers `422` when
 the branch does not exist, is the PR's own head, or the PR is closed. GitHub also refuses a PR that
-is in a stack; run `stack unstack` first. The response carries the new `base.ref`, which the script
+is in a stack. The response carries the new `base.ref`, which the script
 prints with `head.ref` and `state`.
-
-### Stacks (`stack`)
-```
-GET  /stacks?per_page=100                 # list
-GET  /stacks?pull_request={number}        # show: the stack that holds a PR, or []
-POST /stacks                              # create: { "pull_requests": [bottom, ..., top] }
-POST /stacks/{stack_number}/add           # add:    { "pull_requests": [above the top, ...] }
-POST /stacks/{stack_number}/unstack       # unstack: no body; 200 with the merged/queued PRs that stay, 204 when dissolved
-```
-All five send `X-GitHub-Api-Version: 2026-03-10`. GitHub answers `422` when a listed PR does not
-exist or does not target the head branch of the PR below it, and `409` when another request is
-changing the stack.
 
 ### Publish a draft (`publish`)
 ```graphql

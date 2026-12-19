@@ -20,8 +20,8 @@ source "${SHARED_SCRIPTS_DIR}/common.sh"
 
 GH_API_URL='https://api.github.com'
 GH_API_VERSION='2022-11-28'
-# GH_STACK_API_VERSION — the API version that holds the stack endpoints, the asynchronous merge
-# endpoints and the `stack` object on a pull request. complete and stack switch to it.
+# GH_STACK_API_VERSION — the API version that holds the asynchronous merge endpoints and the
+# `stack` object on a pull request. complete switches to it.
 GH_STACK_API_VERSION='2026-03-10'
 
 # gh_init <TOKEN> <OWNER/REPO>
