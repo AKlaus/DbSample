@@ -35,7 +35,7 @@ See "[Pain & Gain of automated tests against SQL (MS SQL or PostgreSQL)](https:/
 
 Firstly, check out this Git repo and install dependencies:
  - [.NET SDK](https://dotnet.microsoft.com/download) v9.x;
- - [dotnet-ef](https://docs.microsoft.com/en-us/ef/core/cli/dotnet) CLI;
+ - [dotnet-ef](https://docs.microsoft.com/en-us/ef/core/cli/dotnet) CLI v9.x (`dotnet tool install --global dotnet-ef --version '9.*'`);
  - [Docker](https://www.docker.com/).
 
 ### Prepare SQL Server database
@@ -47,26 +47,26 @@ dotnet ef migrations script -i -o CreateOrMigrateDatabase.sql --project Database
 2. Execute a `bash` script that
    1. launches SQL server in Docker container;
    2. creates a new database;
-   3. populates the DB with the schema from the provided script;
-   4. sets an environment variable with SQL connection string for consuming in the tests.
+   3. populates the DB with the schema from the provided script.
 ```bash
-source ./devops/start_docker_sql_server_with_new_db.sh CreateOrMigrateDatabase.sql
+bash -e ./devops/start_docker_sql_server_with_new_db.sh CreateOrMigrateDatabase.sql
 ```
 
-*NOTE* that `start_docker_sql_server_with_new_db.sh` specifies the database name and _sa_ password, and also adds an environment variable named `ConnectionString` with the connection string. <br>
-Alternatively, you can maintain the connection string in [testsettings.json](./Domain.Tests/testsettings.json).
-
+*NOTE* that
+ - `-e` stops the script at the first error. Without it, a failed launch (e.g. when the port or the container name is already in use) wouldn't prevent the script from changing an existing container named `sql-server`.
+ - The script specifies the database name and _sa_ password. The connection string in [testsettings.json](./Domain.Tests/testsettings.json) matches them.
 
 Here you go. The SQL Server with an empty database is available.
 
 ### Run tests
 
-To run the tests, make sure that correct connection string is specified in [testsettings.json](./Domain.Tests/testsettings.json) file or environment variables.  
+**The tests delete all data in the target database.** The connection string comes from [testsettings.json](./Domain.Tests/testsettings.json), unless an environment variable named `ConnectionString` overrides it. Make sure that neither points at a database with data you want to keep.
 
 Open the solution and run the tests from `Domain.Tests` project in your favourite IDE or via a command like
 ```bash
-dotnet test --verbosity normal
+env -u ConnectionString dotnet test --verbosity normal
 ```
+Here `env -u` ignores a `ConnectionString` variable that your shell may hold for another database.
 
 ### Run Web API (Swagger)
 
