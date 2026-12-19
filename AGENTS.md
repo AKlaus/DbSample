@@ -90,6 +90,7 @@ Technical English.
 
 **Attribution**
 - A commit message that you write ends with `-- AI Assistant` as its last line, after a blank line.
+  A squash commit that the skill's `complete` action creates keeps the PR description's `_-- AI Assistant_`.
 - A PR description, review comment, or reply ends with `_-- AI Assistant_`.
 - Add no other attribution: no `Co-Authored-By` trailer, no "Generated with" line, and no model name.
   This rule overrides any attribution that your tool or harness proposes.
@@ -132,10 +133,17 @@ Projects are the layers. Inside a project, group files by feature where the fram
 
 ## Pull requests
 
+Use the `gh-pr-review` skill in `.agents/skills/` to create, review, and complete PRs.
+
 - Branch from `main`, and target `main`. Name the branch `feature/<summary>`.
 - A PR does one thing: one behaviour, one refactor, one dependency upgrade, or one mechanical move.
-- Aim for 500 changed lines or fewer, without generated code. If a PR is larger, its description
-  states why the change cannot be split.
+- The budget is 500 changed production lines. If a PR is larger, its description states why the
+  change cannot be split. The ceiling is 1000 production lines, or 2000 with tests. Above it, split the
+  PR or name an exemption from `.agents/skills/gh-pr-review/references/scope.md`.
+- `bash .agents/skills/gh-pr-review/scripts/run.sh scope` checks the budget and lists the tangible
+  changes for the description. Generated code, agent tooling, and Markdown do not count.
+- Split in this order: preparatory refactors and moves, then the smallest behaviour through every
+  layer it needs.
 - `main` builds and passes every test after the merge.
 - The PR contains the tests for the behaviour it adds or changes.
 - A behaviour change carries no refactor, reformat, or unrelated fix. A cleanup under 20 lines in a

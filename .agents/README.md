@@ -1,7 +1,9 @@
 # Agent instructions
 
 `AGENTS.md` at the repository root is the shared entry point for Claude Code, Codex, and OMP.
-Shared rules live in `.agents/rules/`.
+Shared rules live in `.agents/rules/`, and skills live in `.agents/skills/`.
+Claude Code reads skills from `.claude/skills/`, which holds a symlink to each one.
+The `gh-pr-review` skill needs a GitHub token; see `.agents/skills/gh-pr-review/references/setup.md`.
 This file is for the people who set up the clients. Agents do not need it.
 
 ## Client loading
