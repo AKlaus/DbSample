@@ -29,7 +29,7 @@ Run these commands from the repository root.
 |---|---|
 | Build | `dotnet build` |
 | Generate the SQL script | `dotnet ef migrations script -i -o CreateOrMigrateDatabase.sql --project Database/Database.csproj --startup-project Api/Api.csproj --context DataContext` |
-| Test, if the container is already running | `dotnet test` |
+| Test again, in the container that the block below created | `env -u ConnectionString dotnet test` |
 
 If the container does not exist, generate the SQL script, then create the container and test in one
 fail-fast subshell:
@@ -45,8 +45,12 @@ fail-fast subshell:
 - Never `source` the start script without `set -e`. `source` ignores the `-e` in its shebang, so after a failed
   `docker run` it changes whatever container is named `sql-server`.
 - The tests delete all data in the database that `ConnectionString` names. Never point it at a database
-  that holds data to keep. An environment variable overrides user secrets, which override
-  `Domain.Tests/testsettings.json`.
+  that holds data to keep.
+- A `ConnectionString` environment variable overrides `Domain.Tests/testsettings.json`, which names `SampleDb`
+  in the local container. The subshell sets the variable for its own run only. For a later run, `env -u` drops
+  a value that your shell holds for another database.
+- `Domain.Tests` has no `UserSecretsId`, so it reads no user secrets. If you run `dotnet user-secrets init` for it,
+  its secrets override `testsettings.json`. Check them before each run.
 - The start script creates a container named `sql-server` on port 1433. If that name or port is in use, stop and
   ask. Do not remove a container that you did not create.
 - Use `dotnet-ef` 9.x, the major version of the target framework. Version 10 fails here with a missing
