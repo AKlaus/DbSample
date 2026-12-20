@@ -33,6 +33,26 @@ public class ClientUniqueNameOnCreateUpdateTests : TestDbBase
 	}
 	
 	[Fact]
+	public async Task Create_Client_With_Name_Taken_Concurrently_Fails()
+	{
+		// GIVEN another request creates a client with the same name after the check
+		RunOnceBeforeNextSave(() => SeedClient("Name"));
+		
+		// WHEN create a new client
+		var (_, result) = await ClientCommandService.Create(new CreateUpdateClientRequest("Name"));
+		
+		// THEN operation fails as if the check had found the name
+		Assert.False(result.IsSuccess);
+		Assert.Equal(["Client with name 'Name' already exists"], result.Errors);
+		await ScopedDataContextExecAsync(
+			async context =>
+			{
+				var clientCount = await context.Clients.CountAsync();
+				Assert.Equal(1, clientCount);
+			});
+	}
+	
+	[Fact]
 	public async Task Update_Client_With_Existing_Name_Fails()
 	{
 		// GIVEN a DB with a client
@@ -44,6 +64,27 @@ public class ClientUniqueNameOnCreateUpdateTests : TestDbBase
 		
 		// THEN operation fails
 		Assert.False(result.IsSuccess);
+	}
+
+	[Fact]
+	public async Task Update_Client_With_Name_Taken_Concurrently_Fails()
+	{
+		// GIVEN a client, and another request creates a client with the new name after the check
+		var clientId = await SeedClient("Name1");
+		RunOnceBeforeNextSave(() => SeedClient("Name2"));
+		
+		// WHEN rename the client to 'Name2'
+		var result = await ClientCommandService.Update(clientId, new CreateUpdateClientRequest("Name2"));
+		
+		// THEN operation fails as if the check had found the name
+		Assert.False(result.IsSuccess);
+		Assert.Equal(["Client with name 'Name2' already exists"], result.Errors);
+		await ScopedDataContextExecAsync(
+			async context =>
+			{
+				var client = await context.Clients.FindAsync(clientId);
+				Assert.Equal("Name1", client!.Name);
+			});
 	}
 
 	[Fact]

@@ -32,4 +32,25 @@ public class InvoiceUniqueNameOnCreateUpdateTests : TestDbBase
 				Assert.Equal(1, invoiceCount);
 			});
 	}
+	
+	[Fact]
+	public async Task Create_Invoice_With_Number_Taken_Concurrently_Fails()
+	{
+		// GIVEN a client, and another request creates an invoice with the same number after the check
+		var clientId = await SeedClient("Name");
+		RunOnceBeforeNextSave(() => SeedInvoice("INV-01", clientId, DateOnly.Parse("2020-07-07"), 20));
+		
+		// WHEN create a new invoice
+		var (_, result) = await InvoiceCommandService.Create(new CreateInvoiceRequest("INV-01", DateOnly.Parse("2020-08-01"), clientId, 10));
+		
+		// THEN operation fails as if the check had found the number
+		Assert.False(result.IsSuccess);
+		Assert.Equal(["Invoice number 'INV-01' already exists"], result.Errors);
+		await ScopedDataContextExecAsync(
+			async context =>
+			{
+				var invoice = await context.Invoices.SingleAsync();
+				Assert.Equal(20, invoice.Amount);
+			});
+	}
 }

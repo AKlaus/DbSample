@@ -1,4 +1,5 @@
 using AK.DbSample.Database;
+using AK.DbSample.Domain.Helpers;
 using AK.DbSample.Domain.Services.Invoice.DTOs;
 
 using DomainResults.Common;
@@ -34,7 +35,14 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 				Date = dto.Date
 			};
 		DataContext.Invoices.Add(invoice);
-		await DataContext.SaveChangesAsync();
+		try
+		{
+			await DataContext.SaveChangesAsync();
+		}
+		catch (DbUpdateException e) when (e.IsUniqueKeyViolation())	// Another request has taken the number since the check
+		{
+			return (string.Empty, NumberTakenFailure(dto.Number));
+		}
 
 		return IDomainResult.Success(invoice.Number);
 	}
@@ -75,10 +83,12 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 		
 		if (await DataContext.Invoices.AsNoTracking().Where(c => c.Number == newNumber).AnyAsync()
 		    && creatingNew)
-			return IDomainResult.Failed($"Invoice number '{newNumber}' already exists");
+			return NumberTakenFailure(newNumber);
 		
 		return IDomainResult.Success();
 	}
+
+	private static IDomainResult NumberTakenFailure(string number) => IDomainResult.Failed($"Invoice number '{number}' already exists");
 
 	private async Task<IDomainResult> ClientExistsCheck(long clientId)
 	{

@@ -1,4 +1,5 @@
 using AK.DbSample.Database;
+using AK.DbSample.Domain.Helpers;
 using AK.DbSample.Domain.Services.Client.DTOs;
 
 using DomainResults.Common;
@@ -24,7 +25,14 @@ public class ClientCommandService(DataContext dataContext) : BaseService(dataCon
 
 		var client = new Database.Entities.Client { Name = dto.Name };
 		DataContext.Clients.Add(client);
-		await DataContext.SaveChangesAsync();
+		try
+		{
+			await DataContext.SaveChangesAsync();
+		}
+		catch (DbUpdateException e) when (e.IsUniqueKeyViolation())	// Another request has taken the name since the check
+		{
+			return (default, NameTakenFailure(dto.Name));
+		}
 
 		return IDomainResult.Success(client.Id);
 	}
@@ -40,7 +48,14 @@ public class ClientCommandService(DataContext dataContext) : BaseService(dataCon
 			return nameCheckResult;
 
 		client.Name = dto.Name;
-		await DataContext.SaveChangesAsync();
+		try
+		{
+			await DataContext.SaveChangesAsync();
+		}
+		catch (DbUpdateException e) when (e.IsUniqueKeyViolation())	// Another request has taken the name since the check
+		{
+			return NameTakenFailure(dto.Name);
+		}
 
 		return IDomainResult.Success();
 	}
@@ -67,8 +82,10 @@ public class ClientCommandService(DataContext dataContext) : BaseService(dataCon
 			clientsQuery = clientsQuery.Where(c => c.Id != id);
 		
 		if (await clientsQuery.AnyAsync())
-			return IDomainResult.Failed($"Client with name '{name}' already exists");
+			return NameTakenFailure(name);
 		
 		return IDomainResult.Success();
 	}
+
+	private static IDomainResult NameTakenFailure(string name) => IDomainResult.Failed($"Client with name '{name}' already exists");
 }

@@ -1,4 +1,5 @@
 using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 
 namespace AK.DbSample.Domain.Helpers;
 
@@ -21,4 +22,11 @@ public static class DatabaseExceptionExtensions
 			// EF Core may wrap the original exception, e.g. when it runs out of retries
 			_ => exception.InnerException.IsDatabaseUnavailable()
 		};
+
+	/// <summary>
+	///		Checks whether the saved data violated a primary key or a unique index
+	/// </summary>
+	public static bool IsUniqueKeyViolation(this DbUpdateException exception)
+		=> exception.InnerException is SqlException { Number: 2601		// Duplicate key in a unique index
+															or 2627 };	// Duplicate key in a primary key or unique constraint
 }
