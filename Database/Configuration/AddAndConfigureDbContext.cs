@@ -14,11 +14,10 @@ public static partial class ServiceCollectionExtensions
 			{
 				connectionString = connectionString?.Trim();
 
-				// Need to use a dummy connection to run 'ef migration' command in the build pipeline.
-				// It seems to be the recommended solution - https://github.com/dotnet/efcore/issues/1470#issuecomment-163353265
-				// Moved dummy string into user secrets and added to load through
+				// 'dotnet ef' commands need a connection string even when they do not connect, as in the build pipeline.
+				// See https://github.com/dotnet/efcore/issues/1470#issuecomment-163353265
 				if (string.IsNullOrWhiteSpace(connectionString))
-					connectionString =  "Server=localhost,1433;InitialCatalog=AssistedCoreLogging";
+					connectionString = "Server=localhost,1433;Initial Catalog=SampleDb";
 
 				// Enabling retries for resiliency, see: https://docs.microsoft.com/en-us/ef/core/miscellaneous/connection-resiliency
 				options.UseSqlServer(connectionString,
