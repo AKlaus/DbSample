@@ -1,6 +1,7 @@
 using AK.DbSample.Domain.Services.Client;
 using AK.DbSample.Domain.Services.Client.DTOs;
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 using Xunit;
@@ -68,6 +69,26 @@ public class ClientCreateUpdateDeleteTests : TestDbBase
 			{
 				var client = await context.Clients.FindAsync(clientId);
 				Assert.Null(client);
+			});
+	}
+
+	[Fact]
+	public async Task Delete_Client_With_Invoices_Deletes_Invoices()
+	{
+		// GIVEN a DB with a client that has an invoice
+		var clientId = await SeedClient();
+		await SeedInvoice("INV-1", clientId, new DateOnly(2026, 1, 1), 10);
+		
+		// WHEN delete the client
+		var result = await ClientCommandService.Delete(clientId);
+		
+		// THEN the client's invoices cease to exist
+		Assert.True(result.IsSuccess);
+		await ScopedDataContextExecAsync(
+			async context =>
+			{
+				var invoiceCount = await context.Invoices.CountAsync();
+				Assert.Equal(0, invoiceCount);
 			});
 	}
 }
