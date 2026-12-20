@@ -1,13 +1,14 @@
+using AK.DbSample.Domain.Helpers;
+
 using DomainResults.Common;
 using DomainResults.Mvc;
 
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.Data.SqlClient;
 
 namespace AK.DbSample.Api.Configuration;
 
 /// <summary>
-///		Responds with '503 Service Unavailable' when the API can't reach the database.
+///		Responds with '503 Service Unavailable' when the database is unavailable.
 ///		Any other exception gets the default '500 Internal Server Error'
 /// </summary>
 /// <remarks>
@@ -17,24 +18,12 @@ internal class DatabaseUnavailableExceptionHandler : IExceptionHandler
 {
 	public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
 	{
-		if (!IsDatabaseUnavailable(exception))
+		if (!exception.IsDatabaseUnavailable())
 			return false;
 
-		await DomainResult.CriticalDependencyError("Can't connect to the database. Try again later.")
+		await DomainResult.CriticalDependencyError("The database can't be reached or didn't respond in time. Try again later.")
 			.ToResult((problemDetails, _) => problemDetails.Title = "The database is unavailable")
 			.ExecuteAsync(httpContext);
 		return true;
 	}
-
-	private static bool IsDatabaseUnavailable(Exception? exception)
-		=> exception switch
-		{
-			null => false,
-			SqlException sqlException => sqlException.Class >= 20	// The connection failed or broke
-				|| sqlException.Number is -2		// Timeout
-										or 4060		// Can't open the database
-										or 18456,	// Login failed
-			// EF Core may wrap the original exception, e.g. when it runs out of retries
-			_ => IsDatabaseUnavailable(exception.InnerException)
-		};
 }

@@ -8,7 +8,7 @@
 	<ItemGroup>
 		<PackageReference Include="DomainResult" Version="4.0.0" />
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
-		<!-- The EF references below are required for generating the migration script and recognising DB connection errors -->
+		<!-- The EF references below are required for generating the migration script only -->
 		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
 	</ItemGroup>
