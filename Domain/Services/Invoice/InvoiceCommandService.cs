@@ -22,6 +22,10 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 		if (!numberCheckResult.IsSuccess)
 			return (string.Empty, numberCheckResult);
 
+		var amountCheckResult = AmountCheck(dto.Amount);
+		if (!amountCheckResult.IsSuccess)
+			return (string.Empty, amountCheckResult);
+
 		var clientCheckResult = await ClientExistsCheck(dto.ClientId);
 		if (!clientCheckResult.IsSuccess)
 			return (string.Empty, clientCheckResult);
@@ -49,6 +53,10 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 		if (!numberCheckResult.IsSuccess)
 			return numberCheckResult;
 
+		var amountCheckResult = AmountCheck(dto.Amount);
+		if (!amountCheckResult.IsSuccess)
+			return amountCheckResult;
+
 		invoice.Date = dto.Date;
 		invoice.Amount = dto.Amount;
 		await DataContext.SaveChangesAsync();
@@ -72,6 +80,8 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 	{
 		if (string.IsNullOrWhiteSpace(newNumber))
 			return IDomainResult.Failed("Number can't be empty");
+		if (newNumber.Length > Database.Entities.Invoice.NumberMaxLength)
+			return IDomainResult.Failed($"Number can't be longer than {Database.Entities.Invoice.NumberMaxLength} characters");
 		
 		if (await DataContext.Invoices.AsNoTracking().Where(c => c.Number == newNumber).AnyAsync()
 		    && creatingNew)
@@ -86,4 +96,9 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 			? IDomainResult.NotFound("Client not found")
 			: IDomainResult.Success();
 	}
+
+	private static IDomainResult AmountCheck(decimal amount)
+		=> amount > 0
+			? IDomainResult.Success()
+			: IDomainResult.Failed("Amount must be greater than zero");
 }

@@ -11,6 +11,9 @@ namespace AK.DbSample.Database.Entities;
 [SuppressMessage("ReSharper", "PropertyCanBeMadeInitOnly.Global")]
 public class Invoice
 {
+	/// <summary> Keep it equal to the size in the column type </summary>
+	public const int NumberMaxLength = 100;
+
 	[Key, Column(TypeName = "nvarchar(100)")]
 	public string Number { get; set; }
 

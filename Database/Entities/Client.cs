@@ -16,6 +16,9 @@ public class Client
 	[DatabaseGenerated(DatabaseGeneratedOption.Identity)]
 	public long Id { get; set; }
 	
+	/// <summary> Keep it equal to the size in the column type </summary>
+	public const int NameMaxLength = 100;
+
 	[Column(TypeName = "nvarchar(100)")]
 	public string Name { get; set; }
 
