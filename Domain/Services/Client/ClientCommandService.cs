@@ -35,7 +35,7 @@ public class ClientCommandService(DataContext dataContext) : BaseService(dataCon
 		if (client == null)
 			return IDomainResult.NotFound("Invalid ID");
 		
-		var nameCheckResult = await UniqueNameCheck(null, dto.Name);
+		var nameCheckResult = await UniqueNameCheck(id, dto.Name);
 		if (!nameCheckResult.IsSuccess)
 			return nameCheckResult;
 

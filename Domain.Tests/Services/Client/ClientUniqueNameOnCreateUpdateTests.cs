@@ -45,4 +45,17 @@ public class ClientUniqueNameOnCreateUpdateTests : TestDbBase
 		// THEN operation fails
 		Assert.False(result.IsSuccess);
 	}
+
+	[Fact]
+	public async Task Update_Client_With_Its_Current_Name_Succeeds()
+	{
+		// GIVEN a DB with a client
+		var clientId = await SeedClient("Name");
+
+		// WHEN update the client with its current name
+		var result = await ClientCommandService.Update(clientId, new CreateUpdateClientRequest("Name"));
+
+		// THEN operation succeeds
+		Assert.True(result.IsSuccess);
+	}
 }
