@@ -76,6 +76,8 @@ public class ClientCommandService(DataContext dataContext) : BaseService(dataCon
 	{
 		if (string.IsNullOrWhiteSpace(name))
 			return IDomainResult.Failed("Name can't be empty");
+		if (name.Length > Database.Entities.Client.NameMaxLength)
+			return IDomainResult.Failed($"Name can't be longer than {Database.Entities.Client.NameMaxLength} characters");
 		
 		var clientsQuery = DataContext.Clients.AsNoTracking().Where(c => c.Name == name);
 		if (id.HasValue)
