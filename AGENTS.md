@@ -63,8 +63,8 @@ name. Unset it, then retry.
   its secrets override `testsettings.json`. Check them before each run.
 - The start script creates a container named `sql-server` on port 1433. If that name or port is in use, stop and
   ask. Do not remove a container that you did not create.
-- Use `dotnet-ef` 9.x, the major version of the target framework. Version 10 fails here with a missing
-  `System.Runtime` error.
+- Use `dotnet-ef` 11.x, the major version of the target framework. An older major version can fail or warn that
+  it is older than the runtime.
 - `CreateOrMigrateDatabase.sql` is generated. Do not edit or commit it.
 - `.github/workflows/build_test.yml` runs the same steps on each push to `main` and each PR into it.
 

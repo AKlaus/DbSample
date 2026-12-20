@@ -4,7 +4,6 @@ using AK.DbSample.Domain.Services.Client.DTOs;
 using Microsoft.Extensions.DependencyInjection;
 
 using Xunit;
-using Xunit.Abstractions;
 
 namespace AK.DbSample.Domain.Tests.Services.Client;
 
