@@ -21,11 +21,16 @@ public class Startup
 
 		services.AddAndConfigureDomainServices((settings.ConnectionString, true))
 				.AddAndConfigureSwagger(_hostingEnvironment)
+				.AddProblemDetails()
+				.AddExceptionHandler<DatabaseUnavailableExceptionHandler>()
 				.AddControllers();
 	}
 
 	public void Configure(IApplicationBuilder app)
 	{
+		// Converts unhandled exceptions to 'Problem Details' responses. Goes first to cover the rest of the pipeline
+		app.UseExceptionHandler();
+
 		if (_hostingEnvironment.IsProduction())
 		{
 			// Adds a header to access via HTTPS only (default HSTS value is 30 days)
