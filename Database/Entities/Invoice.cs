@@ -15,7 +15,7 @@ public class Invoice
 	public string Number { get; set; }
 
 	public long ClientId { get; set; }
-	[Column(TypeName = "datetime")]
+	[Column(TypeName = "date")]
 	public DateOnly Date { get; set; }
 	
 	[Column(TypeName = "decimal(18,2)")]
