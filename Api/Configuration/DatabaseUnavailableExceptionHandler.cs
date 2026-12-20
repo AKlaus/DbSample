@@ -21,7 +21,7 @@ internal class DatabaseUnavailableExceptionHandler : IExceptionHandler
 			return false;
 
 		await DomainResult.CriticalDependencyError("Can't connect to the database. Try again later.")
-			.ToResult()
+			.ToResult((problemDetails, _) => problemDetails.Title = "The database is unavailable")
 			.ExecuteAsync(httpContext);
 		return true;
 	}
