@@ -1,3 +1,6 @@
+using DomainResults.Common;
+using DomainResults.Mvc;
+
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.Data.SqlClient;
 
@@ -10,24 +13,17 @@ namespace AK.DbSample.Api.Configuration;
 /// <remarks>
 ///		It doesn't log the exception, as EF Core has already done it
 /// </remarks>
-internal class DatabaseUnavailableExceptionHandler(IProblemDetailsService problemDetailsService) : IExceptionHandler
+internal class DatabaseUnavailableExceptionHandler : IExceptionHandler
 {
 	public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
 	{
 		if (!IsDatabaseUnavailable(exception))
 			return false;
 
-		httpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-		return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
-		{
-			HttpContext = httpContext,
-			ProblemDetails =
-			{
-				Status = StatusCodes.Status503ServiceUnavailable,
-				Title = "The database is unavailable",
-				Detail = "Can't connect to the database. Try again later."
-			}
-		});
+		await DomainResult.CriticalDependencyError("Can't connect to the database. Try again later.")
+			.ToResult()
+			.ExecuteAsync(httpContext);
+		return true;
 	}
 
 	private static bool IsDatabaseUnavailable(Exception? exception)
