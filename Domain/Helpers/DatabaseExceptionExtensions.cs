@@ -29,4 +29,13 @@ public static class DatabaseExceptionExtensions
 	public static bool IsUniqueKeyViolation(this DbUpdateException exception)
 		=> exception.InnerException is SqlException { Number: 2601		// Duplicate key in a unique index
 															or 2627 };	// Duplicate key in a primary key or unique constraint
+
+	/// <summary>
+	///		Checks whether the saved data violated a foreign key, e.g. referred to a deleted record
+	/// </summary>
+	/// <remarks>
+	///		SQL Server reports a violated check constraint with the same error number. The schema has none
+	/// </remarks>
+	public static bool IsForeignKeyViolation(this DbUpdateException exception)
+		=> exception.InnerException is SqlException { Number: 547 };
 }

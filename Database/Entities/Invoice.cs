@@ -21,6 +21,9 @@ public class Invoice
 	[Column(TypeName = "date")]
 	public DateOnly Date { get; set; }
 	
+	/// <summary> The largest value the column type holds </summary>
+	public const decimal MaxAmount = 9_999_999_999_999_999.99m;
+
 	[Column(TypeName = "decimal(18,2)")]
 	public decimal Amount { get; set; }
 	

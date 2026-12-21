@@ -1,5 +1,7 @@
 using AK.DbSample.Domain.Services.Invoice;
 using AK.DbSample.Domain.Services.Invoice.DTOs;
+using DomainResults.Common;
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,12 +38,19 @@ public class InvoiceCreateUpdateDeleteTests : TestDbBase
 			});
 	}
 	
+	public static TheoryData<int, decimal, bool> NumberLengthAndAmountCases => new()
+		{
+			{ 100, 20, true },
+			{ 101, 20, false },
+			{ 6, 0.01m, true },
+			{ 6, 0, false },
+			{ 6, -1, false },
+			{ 6, Database.Entities.Invoice.MaxAmount, true },
+			{ 6, Database.Entities.Invoice.MaxAmount + 0.01m, false }
+		};
+
 	[Theory]
-	[InlineData(100, 20, true)]
-	[InlineData(101, 20, false)]
-	[InlineData(6, 0.01, true)]
-	[InlineData(6, 0, false)]
-	[InlineData(6, -1, false)]
+	[MemberData(nameof(NumberLengthAndAmountCases))]
 	public async Task Create_Invoice_Checks_Number_Length_And_Amount(int numberLength, decimal amount, bool expectedSuccess)
 	{
 		// GIVEN a client
@@ -50,13 +59,34 @@ public class InvoiceCreateUpdateDeleteTests : TestDbBase
 		// WHEN create a new invoice with a number of the given length and the given amount
 		var (_, result) = await InvoiceCommandService.Create(new CreateInvoiceRequest(new string('1', numberLength), DateOnly.Parse("2020-07-07"), clientId, amount));
 		
-		// THEN operation succeeds only within the column size and for a positive amount
+		// THEN operation succeeds only within the column sizes and for a positive amount
 		Assert.Equal(expectedSuccess, result.IsSuccess);
 		await ScopedDataContextExecAsync(
 			async context =>
 			{
 				var invoiceCount = await context.Invoices.CountAsync();
 				Assert.Equal(expectedSuccess ? 1 : 0, invoiceCount);
+			});
+	}
+	
+	[Fact]
+	public async Task Create_Invoice_For_Client_Deleted_Concurrently_Fails()
+	{
+		// GIVEN a client, and another request deletes it after the check
+		var clientId = await SeedClient("Name");
+		RunOnceBeforeNextSave(() => ScopedDataContextExecAsync(context => context.Clients.Where(c => c.Id == clientId).ExecuteDeleteAsync()));
+		
+		// WHEN create a new invoice for the client
+		var (_, result) = await InvoiceCommandService.Create(new CreateInvoiceRequest("INV-01", DateOnly.Parse("2020-07-07"), clientId, 20));
+		
+		// THEN operation fails as if the check had found no client
+		Assert.Equal(DomainOperationStatus.NotFound, result.Status);
+		Assert.Equal(["Client not found"], result.Errors);
+		await ScopedDataContextExecAsync(
+			async context =>
+			{
+				var invoiceCount = await context.Invoices.CountAsync();
+				Assert.Equal(0, invoiceCount);
 			});
 	}
 	

@@ -47,6 +47,10 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 		{
 			return (string.Empty, NumberTakenFailure(dto.Number));
 		}
+		catch (DbUpdateException e) when (e.IsForeignKeyViolation())	// Another request has deleted the client since the check
+		{
+			return (string.Empty, ClientNotFoundFailure());
+		}
 
 		return IDomainResult.Success(invoice.Number);
 	}
@@ -103,12 +107,17 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 	private async Task<IDomainResult> ClientExistsCheck(long clientId)
 	{
 		return !await DataContext.Clients.AsNoTracking().Where(c => c.Id == clientId).AnyAsync()
-			? IDomainResult.NotFound("Client not found")
+			? ClientNotFoundFailure()
 			: IDomainResult.Success();
 	}
 
+	private static IDomainResult ClientNotFoundFailure() => IDomainResult.NotFound("Client not found");
+
 	private static IDomainResult AmountCheck(decimal amount)
-		=> amount > 0
-			? IDomainResult.Success()
-			: IDomainResult.Failed("Amount must be greater than zero");
+		=> amount switch
+		{
+			<= 0 => IDomainResult.Failed("Amount must be greater than zero"),
+			> Database.Entities.Invoice.MaxAmount => IDomainResult.Failed($"Amount can't be greater than {Database.Entities.Invoice.MaxAmount}"),
+			_ => IDomainResult.Success()
+		};
 }
