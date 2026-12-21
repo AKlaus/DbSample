@@ -16,7 +16,9 @@ public class Client
 	[DatabaseGenerated(DatabaseGeneratedOption.Identity)]
 	public long Id { get; set; }
 	
-	[Column(TypeName = "nvarchar(100)")]
+	public const int NameMaxLength = 100;
+
+	[MaxLength(NameMaxLength)]
 	public string Name { get; set; }
 
 	public virtual ICollection<Invoice> Invoices { get; set; }

@@ -24,6 +24,7 @@ public class InvoicesController : ControllerBase
 
 	[HttpPost]
 	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest)]
 	public async Task<ActionResult<string>> Create([FromServices] IInvoiceCommandService service, CreateInvoiceRequest request)
 		=> await service.Create(request).ToActionResultOfT();

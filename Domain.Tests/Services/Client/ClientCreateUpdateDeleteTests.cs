@@ -33,6 +33,26 @@ public class ClientCreateUpdateDeleteTests : TestDbBase
 			});
 	}
 	
+	[Theory]
+	[InlineData(100, true)]
+	[InlineData(101, false)]
+	public async Task Create_Client_Checks_Name_Length(int nameLength, bool expectedSuccess)
+	{
+		// GIVEN empty DB
+		
+		// WHEN create a new client with a name of the given length
+		var (_, result) = await ClientCommandService.Create(new CreateUpdateClientRequest(new string('A', nameLength)));
+		
+		// THEN operation succeeds only within the column size
+		Assert.Equal(expectedSuccess, result.IsSuccess);
+		await ScopedDataContextExecAsync(
+			async context =>
+			{
+				var clientCount = await context.Clients.CountAsync();
+				Assert.Equal(expectedSuccess ? 1 : 0, clientCount);
+			});
+	}
+	
 	[Fact]
 	public async Task Update_Client_Works()
 	{

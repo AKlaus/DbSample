@@ -11,13 +11,18 @@ namespace AK.DbSample.Database.Entities;
 [SuppressMessage("ReSharper", "PropertyCanBeMadeInitOnly.Global")]
 public class Invoice
 {
-	[Key, Column(TypeName = "nvarchar(100)")]
+	public const int NumberMaxLength = 100;
+
+	[Key, MaxLength(NumberMaxLength)]
 	public string Number { get; set; }
 
 	public long ClientId { get; set; }
 	[Column(TypeName = "date")]
 	public DateOnly Date { get; set; }
 	
+	/// <summary> The largest value the column type holds </summary>
+	public const decimal MaxAmount = 9_999_999_999_999_999.99m;
+
 	[Column(TypeName = "decimal(18,2)")]
 	public decimal Amount { get; set; }
 	

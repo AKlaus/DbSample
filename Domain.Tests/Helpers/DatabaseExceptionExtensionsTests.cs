@@ -1,4 +1,5 @@
 using AK.DbSample.Database;
+using AK.DbSample.Database.Entities;
 using AK.DbSample.Domain.Helpers;
 
 using Microsoft.Data.SqlClient;
@@ -45,6 +46,22 @@ public class DatabaseExceptionExtensionsTests(ITestOutputHelper output) : TestDb
 
 		// THEN the database is available
 		Assert.False(exception.IsDatabaseUnavailable());
+	}
+
+	[Fact]
+	public async Task Foreign_Key_Violation_Is_Not_Unique_Key_Violation()
+	{
+		// WHEN save an invoice for a client that doesn't exist
+		var exception = await Assert.ThrowsAsync<DbUpdateException>(() => ScopedDataContextExecAsync(
+			async context =>
+			{
+				context.Invoices.Add(new Invoice { Number = "INV-01", ClientId = 1, Date = DateOnly.Parse("2020-07-07"), Amount = 10 });
+				await context.SaveChangesAsync();
+			}));
+
+		// THEN it's a foreign key violation, not a unique key violation
+		Assert.True(exception.IsForeignKeyViolation());
+		Assert.False(exception.IsUniqueKeyViolation());
 	}
 
 	private async Task ExecuteSqlAsync(string sql, string connectionStringOverride = "")

@@ -37,3 +37,6 @@ deploy
 
 # Private agent configuration (holds a GitHub token)
 PROJECT_CFG.Local.md
+
+# macOS Finder metadata
+.DS_Store

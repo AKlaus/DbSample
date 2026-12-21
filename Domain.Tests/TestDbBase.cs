@@ -1,6 +1,7 @@
 using AK.DbSample.Database;
 using AK.DbSample.Database.Configuration;
 using AK.DbSample.Database.Entities;
+using AK.DbSample.Domain.Tests.Helpers;
 
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +31,8 @@ public abstract class TestDbBase(ITestOutputHelper _output) : TestBase, IAsyncLi
 	/// </summary>
 	private readonly Table[] _tablesToIgnore = [Microsoft.EntityFrameworkCore.Migrations.HistoryRepository.DefaultTableName /* "__EFMigrationsHistory" */];
 
+	private readonly BeforeSaveInterceptor _beforeSaveInterceptor = new();
+
 	/// <summary>
 	///     Configure the DI container
 	/// </summary>
@@ -38,6 +41,7 @@ public abstract class TestDbBase(ITestOutputHelper _output) : TestBase, IAsyncLi
 		var sqlConnection = GetSqlConnectionStringFromConfiguration();
 		
 		services.AddAndConfigureDbContext(sqlConnection, false);
+		services.ConfigureDbContext<DataContext>(options => options.AddInterceptors(_beforeSaveInterceptor));
 		
 		base.ConfigureIocContainer(services);
 	}
@@ -63,6 +67,11 @@ public abstract class TestDbBase(ITestOutputHelper _output) : TestBase, IAsyncLi
 		var client = await DataContext.Clients.OrderByDescending(d => d.Id).FirstOrDefaultAsync();
 		return client!.Id;
 	}
+
+	/// <summary>
+	///		Run <paramref name="action"/> once, just before the next save, e.g. to simulate a concurrent request
+	/// </summary>
+	protected void RunOnceBeforeNextSave(Func<Task> action) => _beforeSaveInterceptor.RunOnceBeforeNextSave(action);
 
 	#region Clean up of DB records -------------------------------------------- 
 	
