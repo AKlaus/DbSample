@@ -116,7 +116,7 @@ public class InvoiceCommandService(DataContext dataContext) : BaseService(dataCo
 	private static IDomainResult AmountCheck(decimal amount)
 		=> amount switch
 		{
-			<= 0 => IDomainResult.Failed("Amount must be greater than zero"),
+			< 0.01m => IDomainResult.Failed("Amount must be at least 0.01"),	// The column would round a smaller amount, even to zero
 			> Database.Entities.Invoice.MaxAmount => IDomainResult.Failed($"Amount can't be greater than {Database.Entities.Invoice.MaxAmount}"),
 			_ => IDomainResult.Success()
 		};

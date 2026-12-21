@@ -43,8 +43,7 @@ public class InvoiceCreateUpdateDeleteTests : TestDbBase
 			{ 100, 20, true },
 			{ 101, 20, false },
 			{ 6, 0.01m, true },
-			{ 6, 0, false },
-			{ 6, -1, false },
+			{ 6, 0.009m, false },
 			{ 6, Database.Entities.Invoice.MaxAmount, true },
 			{ 6, Database.Entities.Invoice.MaxAmount + 0.01m, false }
 		};
@@ -59,7 +58,7 @@ public class InvoiceCreateUpdateDeleteTests : TestDbBase
 		// WHEN create a new invoice with a number of the given length and the given amount
 		var (_, result) = await InvoiceCommandService.Create(new CreateInvoiceRequest(new string('1', numberLength), DateOnly.Parse("2020-07-07"), clientId, amount));
 		
-		// THEN operation succeeds only within the column sizes and for a positive amount
+		// THEN operation succeeds only within the column sizes and for an amount of at least 0.01
 		Assert.Equal(expectedSuccess, result.IsSuccess);
 		await ScopedDataContextExecAsync(
 			async context =>
